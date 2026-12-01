@@ -136,18 +136,22 @@ _migrate_sqlite_schema()
 
 # ========== AUTO-SEED TEMPLATES ==========
 # Версия «прошивки» стандартных шаблонов. При каждом обновлении приложения мы
-# поднимаем её, и содержимое 5 стандартных писем один раз синхронизируется с
+# поднимаем её, и содержимое 7 стандартных писем один раз синхронизируется с
 # файлами (дизайн, бренды, офферы). На повторных запусках той же версии
 # пользовательские правки стандартных шаблонов НЕ затираются (в отличие от
 # v2.4.0, где содержимое перезаписывалось при КАЖДОМ старте).
-TEMPLATE_SEED_VERSION = "2026-09-08"
+# 2.8.0: стандартных писем стало 7 (добавлен шаблон для проектных институтов);
+# версия поднята, чтобы у существующих пользователей один раз обновились все
+# стандартные письма и добавилось новое - без создания дубликатов.
+TEMPLATE_SEED_VERSION = "2026-12-01"
 # Одноразовая версия обновления шаблона «Презентация компании» (2.5.4:
-# контакты сверху, CTA и кнопки скачивания). Не меняет TEMPLATE_SEED_VERSION,
-# чтобы не перезаписывать правки остальных стандартных шаблонов.
-PRESENTATION_TEMPLATE_VERSION = "2026-11-08"
+# контакты сверху, CTA и кнопки скачивания; в 2.8.0 - обновлённый макет из
+# согласованного редизайна). Не меняет TEMPLATE_SEED_VERSION, чтобы не
+# перезаписывать правки остальных стандартных шаблонов.
+PRESENTATION_TEMPLATE_VERSION = "2026-12-01"
 
 def auto_seed_templates():
-    """Обеспечивает наличие и актуальность 5 стандартных шаблонов.
+    """Обеспечивает наличие и актуальность 7 стандартных шаблонов.
 
     Стандартный шаблон ищется по стабильному `seed_key`, а не только по
     названию/статусу. Это важно: администратор может переименовать стандартное
@@ -189,6 +193,7 @@ def auto_seed_templates():
             ("engineering", "АСТ — Инжиниринг и разработка ПО", "template_4_engineering.html"),
             ("cases", "АСТ — Реализованные проекты", "template_5_cases.html"),
             ("presentation", "АСТ — Презентация компании", "template_6_presentation.html"),
+            ("design_institutes", "АСТ — Партнёр для проектных институтов", "template_7_design_institutes.html"),
         ]
         changed = False
         for seed_key, title, filename in templates:
@@ -257,10 +262,10 @@ def auto_seed_templates():
 
 auto_seed_templates()
 
-app = FastAPI(title="Email Template API", version="2.7.2")
+app = FastAPI(title="Email Template API", version="2.8.0")
 
 # Root app with /api prefix for production compatibility
-root_app = FastAPI(title="Email Template API Root", version="2.7.2")
+root_app = FastAPI(title="Email Template API Root", version="2.8.0")
 root_app.mount("/api", app)
 
 # ========== SMTP SETTINGS HELPER ==========

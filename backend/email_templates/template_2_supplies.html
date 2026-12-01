@@ -1,175 +1,399 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>АСТ — Поставка компонентов КИПиА и АСУТП</title>
-</head>
-<body style="margin:0;padding:0;background-color:#EFF1F2;font-family:'Segoe UI',Arial,sans-serif;">
-  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">Аудит, подбор и поставка КИПиА под ваши регламенты.</div>
-
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-    <tr>
-      <td align="center" style="padding:24px 12px;">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background:#FFFFFF;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
-
-          <!-- Header: логотип и слоган (увеличенный шрифт, жирный, по центру) -->
-          <tr>
-            <td align="center" style="background:#FFFFFF;padding:26px 32px 20px;border-bottom:3px solid #007A4D;">
-              <div style="font-size:28px;font-weight:900;color:#23272B;letter-spacing:1px;">АСТ</div>
-              <div style="font-size:16px;font-weight:700;color:#5B6470;letter-spacing:2px;text-transform:uppercase;margin:6px 0 0;">Интеллект в каждом компоненте</div>
-            </td>
-          </tr>
-
-          <!-- Обращение — по центру -->
-          <tr>
-            <td align="center" style="padding:24px 32px 8px;">
-              <p style="margin:0;color:#23272B;font-size:17px;font-weight:600;text-align:center;">{{ greeting }}</p>
-            </td>
-          </tr>
-
-          <!-- Hero: заголовок + текст (текст чуть крупнее и жирнее) -->
-          <tr>
-            <td style="padding:16px 32px 8px;">
-              <h1 style="margin:0 0 12px;color:#23272B;font-size:24px;font-weight:700;line-height:1.3;">Надежное «железо» для стабильной работы</h1>
-              <p style="margin:0;color:#5B6470;font-size:15px;font-weight:500;line-height:1.7;">
-                Качество автоматизации начинается с правильного выбора компонентов. Мы берём на себя аудит, подбор и поставку оборудования, которое точно соответствует вашим техническим регламентам и условиям эксплуатации.
-              </p>
-            </td>
-          </tr>
-<!-- Категории оборудования (фото из gotov) -->
-          <tr>
-            <td style="padding:18px 32px 8px;">
-              <h2 style="margin:0 0 14px;color:#23272B;font-size:17px;font-weight:700;">Категории оборудования</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td width="50%" align="center" style="padding:0 6px 12px 0;">
-                    <img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/cats/po.jpg" width="250" alt="Приводная техника" style="display:block;width:250px;height:auto;border-radius:6px;">
-                    <p style="margin:6px 0 0;color:#23272B;font-size:13px;font-weight:700;">Приводная техника</p>
-                  </td>
-                  <td width="50%" align="center" style="padding:0 0 12px 6px;">
-                    <img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/cats/plk.jpg" width="250" alt="Контроллеры и ПЛК" style="display:block;width:250px;height:auto;border-radius:6px;">
-                    <p style="margin:6px 0 0;color:#23272B;font-size:13px;font-weight:700;">Контроллеры и ПЛК</p>
-                  </td>
-                </tr>
-                <tr>
-                  <td width="50%" align="center" style="padding:0 6px 0 0;">
-                    <img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/cats/dat.jpg" width="250" alt="Датчики КИПиА" style="display:block;width:250px;height:auto;border-radius:6px;">
-                    <p style="margin:6px 0 0;color:#23272B;font-size:13px;font-weight:700;">Датчики КИПиА</p>
-                  </td>
-                  <td width="50%" align="center" style="padding:0 0 0 6px;">
-                    <img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/cats/ph.jpg" width="250" alt="Электрощитовое оборудование" style="display:block;width:250px;height:auto;border-radius:6px;">
-                    <p style="margin:6px 0 0;color:#23272B;font-size:13px;font-weight:700;">Электрощитовое оборудование</p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- Почему выбирают АСТ (шрифты в общем стиле) -->
-          <tr>
-            <td style="padding:18px 32px 8px;">
-              <h2 style="margin:0 0 14px;color:#23272B;font-size:17px;font-weight:700;">Почему выбирают АСТ</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr><td style="padding:8px 0;border-bottom:1px solid #E3E6E8;">
-                  <p style="margin:0;color:#007A4D;font-size:14px;font-weight:700;">Экспертный подбор</p>
-                  <p style="margin:4px 0 0;color:#5B6470;font-size:13px;line-height:1.6;">Проверяем совместимость и условия эксплуатации, а не продаём по списку.</p>
-                </td></tr>
-                <tr><td style="padding:8px 0;border-bottom:1px solid #E3E6E8;">
-                  <p style="margin:0;color:#007A4D;font-size:14px;font-weight:700;">Оперативность</p>
-                  <p style="margin:4px 0 0;color:#5B6470;font-size:13px;line-height:1.6;">Оптимизированная логистика и складские запасы востребованных позиций.</p>
-                </td></tr>
-                <tr><td style="padding:8px 0;border-bottom:1px solid #E3E6E8;">
-                  <p style="margin:0;color:#007A4D;font-size:14px;font-weight:700;">Оригинальность</p>
-                  <p style="margin:4px 0 0;color:#5B6470;font-size:13px;line-height:1.6;">Только сертифицированная продукция от официальных поставщиков.</p>
-                </td></tr>
-                <tr><td style="padding:8px 0;">
-                  <p style="margin:0;color:#007A4D;font-size:14px;font-weight:700;">Техподдержка</p>
-                  <p style="margin:4px 0 0;color:#5B6470;font-size:13px;line-height:1.6;">Консультации инженеров по пусконаладке и эксплуатации.</p>
-                </td></tr>
-              </table>
-            </td>
-          </tr>
-<!-- Наши бренды (Овен/Дельта/Оптиму/Чинт/Инстарт/Автоникс первыми) -->
-          <tr>
-            <td style="padding:18px 32px 8px;">
-              <h2 style="margin:0 0 14px;color:#23272B;font-size:17px;font-weight:700;">Наши бренды</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/brands/owen.png" width="110" alt="ОВЕН" style="display:block;width:110px;height:auto;"></td>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/brands/delta.png" width="110" alt="Дельта" style="display:block;width:110px;height:auto;"></td>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/brands/optimu.png" width="110" alt="Оптиму" style="display:block;width:110px;height:auto;"></td>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/brands/chint.png" width="110" alt="Чинт" style="display:block;width:110px;height:auto;"></td>
-                </tr>
-                <tr>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/brands/instart.png" width="110" alt="Инстарт" style="display:block;width:110px;height:auto;"></td>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/brands/autonics.png" width="110" alt="Автоникс" style="display:block;width:110px;height:auto;"></td>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/brands/emerson.png" width="110" alt="Эмерсон" style="display:block;width:110px;height:auto;"></td>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/brands/termodat.png" width="110" alt="Термодат" style="display:block;width:110px;height:auto;"></td>
-                </tr>
-                <tr>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/brands/finder.png" width="110" alt="Finder" style="display:block;width:110px;height:auto;"></td>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/brands/veda.png" width="110" alt="VEDA" style="display:block;width:110px;height:auto;"></td>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/brands/b11.png" width="110" alt="Бренд" style="display:block;width:110px;height:auto;"></td>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/brands/b12.png" width="110" alt="Бренд" style="display:block;width:110px;height:auto;"></td>
-                </tr>
-                <tr>
-                  <td align="center" colspan="4" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/brands/b13.png" width="110" alt="Бренд" style="display:block;width:110px;height:auto;"></td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- CTA (кнопка остаётся) -->
-          <tr>
-            <td style="padding:22px 32px 8px;text-align:center;">
-              <a href="mailto:{{ sender_email }}?subject=Запрос коммерческого предложения" style="display:inline-block;background:#007A4D;color:#FFFFFF;text-decoration:none;padding:14px 34px;border-radius:6px;font-size:16px;font-weight:700;">Запросить коммерческое предложение</a>
-            </td>
-          </tr>
-<!-- Дополнительные бренды под заказ (логотипы из nenasche) -->
-          <tr>
-            <td style="padding:20px 32px 8px;">
-              <p style="margin:0 0 14px;color:#5B6470;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">Дополнительные бренды под заказ</p>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/extra/allen_bradley.png" width="110" alt="Allen-Bradley" style="display:block;width:110px;height:auto;"></td>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/extra/siemens.png" width="110" alt="Siemens" style="display:block;width:110px;height:auto;"></td>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/extra/schneider.png" width="110" alt="Schneider Electric" style="display:block;width:110px;height:auto;"></td>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/extra/beckhoff.png" width="110" alt="Beckhoff" style="display:block;width:110px;height:auto;"></td>
-                </tr>
-                <tr>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/extra/danfoss.png" width="110" alt="Danfoss" style="display:block;width:110px;height:auto;"></td>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/extra/lenze.png" width="110" alt="Lenze" style="display:block;width:110px;height:auto;"></td>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/extra/endress_hauser.png" width="110" alt="Endress+Hauser" style="display:block;width:110px;height:auto;"></td>
-                  <td align="center" width="25%" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/extra/e7.png" width="110" alt="Бренд" style="display:block;width:110px;height:auto;"></td>
-                </tr>
-                <tr>
-                  <td align="center" colspan="4" style="padding:8px;background:#F7F8F9;border-radius:6px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/extra/e8.png" width="110" alt="Бренд" style="display:block;width:110px;height:auto;"></td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- Подпись -->
-          <tr>
-            <td style="border-top:1px solid #E3E6E8;padding:22px 32px;background:#F7F8F9;">
-              <p style="margin:0 0 6px;color:#5B6470;font-size:13px;">С уважением,</p>
-              <p style="margin:0 0 2px;color:#23272B;font-size:14px;font-weight:700;">{{ full_name }}</p>
-              <p style="margin:0 0 2px;color:#5B6470;font-size:13px;">{{ position }}</p>
-              <p style="margin:0 0 8px;color:#23272B;font-size:13px;font-weight:700;">{{ company }}<span style="color:#007A4D;">•</span></p>
-              <p style="margin:0;color:#5B6470;font-size:12px;line-height:1.7;">
-                {{ address }}<br>
-                тел.: {{ phone }}<br>
-                email: <a href="mailto:{{ sender_email }}" style="color:#007A4D;text-decoration:none;">{{ sender_email }}</a><br>
-                сайт: <a href="{{ website }}" style="color:#007A4D;text-decoration:none;">{{ website }}</a>
-              </p>
-              <p style="margin:12px 0 0;padding-top:10px;border-top:2px solid #007A4D;color:#9AA1AA;font-size:11px;">Интеллект в каждом компоненте</p>
-            </td>
-          </tr>
-
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
+<!DOCTYPE html>
+<!-- Шаблон «АСТ — Поставка компонентов КИПиА и АСУТП» (wave 2, template_2; для служб снабжения).
+     Вёрстка: только таблицы и inline-стили; flex/grid/float/position не используются.
+     Адаптивность: @media (max-width:620px) в head + классы .container/.stack/.btn/.mv-card/.cat-card.
+     Тексты: qa-report/redesign/wave2-supplies/CONTENT.md — вставлены дословно.
+     Изображения: только опубликованные ассеты v2.5.3 (GitHub raw), 15 картинок, у всех alt.
+     Контейнеры без fixed-width в атрибутах: width="100%" + max-width в стилях;
+     фиксированные 600/480 px задаются только [if mso] для Outlook. -->
+<html lang="ru" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="format-detection" content="telephone=no,address=no,email=no,date=no">
+<title>КИПиА и АСУТП под спецификацию: подбор, наличие, документы</title>
+<style>
+  /* Стили в head нужны только для адаптивности: клиенты без её поддержки
+     (Outlook desktop) получают фиксированные 600px из inline-стилей и [if mso]. */
+  body, table, td, a { -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
+  table, td { mso-table-lspace:0pt; mso-table-rspace:0pt; }
+  img { -ms-interpolation-mode:bicubic; border:0; outline:none; text-decoration:none; }
+  a { color:#4C7A36; }
+  .container { width:100% !important; max-width:600px !important; }
+  .container-narrow { width:100% !important; max-width:480px !important; }
+
+  @media only screen and (max-width:620px) {
+    .container, .container-narrow { width:100% !important; max-width:100% !important; border-radius:0 !important; }
+    .px { padding-left:18px !important; padding-right:18px !important; }
+    .px-tight { padding-left:12px !important; padding-right:12px !important; }
+    .stack { display:block !important; width:100% !important; max-width:100% !important; box-sizing:border-box !important; }
+    .card-gap { padding:0 0 10px 0 !important; }
+    .mv-card { display:block !important; width:100% !important; padding:14px !important; box-sizing:border-box !important; }
+    .cat-card { padding:0 !important; }
+    .cat-img-cell { padding:8px 10px 0 !important; height:120px !important; }
+    .cat-img { height:auto !important; max-height:104px !important; }
+    .cat-body { padding:9px 14px 14px !important; }
+    .gap-spacer { display:block !important; width:100% !important; height:10px !important; font-size:10px !important; line-height:10px !important; background:transparent !important; border:0 !important; }
+    .h1 { font-size:20px !important; line-height:1.28 !important; }
+    .h2 { font-size:16px !important; line-height:1.3 !important; }
+    .lead { font-size:12px !important; line-height:1.6 !important; }
+    .card-pad { padding:14px !important; }
+    .img-full { width:100% !important; max-width:100% !important; height:auto !important; }
+    .btn { display:block !important; width:100% !important; box-sizing:border-box !important; text-align:center !important; padding:14px 10px !important; }
+    .btn-outline { padding:12px 10px !important; }
+    .btn-td { padding:0 !important; }
+    .btn-row > tbody > tr > td, .btn-row > tr > td { display:block !important; width:100% !important; padding:0 0 8px 0 !important; }
+    .case-plate-cell { display:block !important; width:100% !important; padding:12px 14px 0 14px !important; text-align:center !important; }
+    .case-plate { width:96px !important; margin:0 auto !important; }
+    .case-plate-cell td { height:96px !important; }
+    .case-plate img { width:52px !important; height:50px !important; }
+    .case-text { display:block !important; width:100% !important; padding:10px 14px 14px 14px !important; }
+    .case-title { font-size:11px !important; }
+    .case-text { padding:10px 11px !important; }
+    .top-logo { display:block !important; width:100% !important; text-align:center !important; padding:14px 18px !important; }
+    .top-logo img { width:142px !important; height:auto !important; margin:0 auto !important; }
+    /* Фото из шапки на телефоне скрываем: иначе шапка занимает пол-экрана.
+       В CONTENT.md это фото не несёт смысловой нагрузки (декоративное). */
+    .top-photo { display:none !important; }
+    .stat { display:block !important; width:100% !important; border-left:0 !important; border-top:1px solid #C9D2DA !important; padding:12px 10px !important; }
+    .stat-first { border-top:0 !important; }
+    .contact-col { text-align:center !important; }
+    .top-strip > tbody > tr > td, .top-strip > tr > td { display:block !important; width:100% !important; text-align:center !important; padding:2px 0 !important; white-space:normal !important; }
+    .small { font-size:10.5px !important; line-height:1.6 !important; }
+    .card-text { font-size:12px !important; line-height:1.6 !important; }
+    .footer-pad { padding-left:18px !important; padding-right:18px !important; }
+    .hide-mobile { display:none !important; }
+  }
+</style>
+<!--[if mso]>
+<style>
+  /* Outlook (Word engine) не читает @media — ему отдаём строго фиксированную ширину. */
+  .container { width:600px !important; }
+  body, table, td, p, a, div { font-family:'Segoe UI',Arial,sans-serif; }
+</style>
+<![endif]-->
+</head>
+<body style="margin:0;padding:0;background:#E9ECEF;font-family:'Segoe UI',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+<!-- Прехедер (CONTENT.md, раздел 3): первая строка превью в списке писем, в теле не видна. -->
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:10px;line-height:10px;color:#E9ECEF;">Подбор по спецификации, наличие, сроки и документы. Работаем напрямую с производителями.</div>
+
+<!--[if mso]><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center"><![endif]-->
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#E9ECEF" style="background:#E9ECEF;">
+<tr><td align="center" style="padding:24px 12px;">
+
+  <!--[if mso]><table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" align="center"><tr><td><![endif]-->
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="container" style="width:100%;max-width:600px;margin:0 auto;background:#FFFFFF;border-radius:8px;overflow:hidden;">
+
+    <!-- ========== 1. ШАПКА: графит #2E363F, зелёная полоса, логотип и фото ========== -->
+    <tr><td style="background:#2E363F;border-left:6px solid #7DA661;padding:0;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+        <td class="stack top-logo" width="54%" valign="middle" style="padding:22px 8px 22px 24px;">
+          <a href="{{ website }}" target="_blank" style="text-decoration:none;">
+            <img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/v2.5.3/backend/email_templates/img/presentation/logo-page1.png" width="170" height="182" alt="Логотип ООО «АСТ» — автоматизированные системы и технологии" style="display:block;width:170px;max-width:100%;height:auto;">
+          </a>
+        </td>
+        <td class="stack top-photo" width="46%" valign="middle" align="right" style="padding:18px 22px 18px 0;">
+          <img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/v2.5.3/backend/email_templates/img/presentation/header-photo.jpg" width="176" height="176" alt="Промышленный объект, для которого проектируются инженерные системы" style="display:block;width:176px;height:auto;max-width:100%;border-radius:8px;">
+        </td>
+      </tr></table>
+    </td></tr>
+
+    <!-- ========== 1. КОНТАКТНАЯ СТРОКА ШАПКИ ========== -->
+    <tr><td class="px-tight" style="background:#F4F6F8;border-bottom:1px solid #E3E6E8;padding:9px 24px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="top-strip"><tr>
+        <td width="52%" valign="middle" style="color:#33373B;font-size:10px;line-height:1.9;">
+          <a href="tel:{{ phone }}" style="color:#33373B;text-decoration:none;white-space:nowrap;">{{ phone }}</a>
+          <span style="color:#C3CBD3;padding:0 6px;">|</span>
+          <a href="mailto:{{ sender_email }}" style="color:#33373B;text-decoration:none;white-space:nowrap;">{{ sender_email }}</a>
+        </td>
+        <td width="48%" align="right" valign="middle">
+          
+          <a href="https://github.com/IgorLamakin/ast-email/releases/download/v2.5.4/AST-Requisites.docx" target="_blank" style="display:inline-block;border:1px solid #C9D2DA;border-radius:12px;padding:4px 9px;color:#33373B;font-size:10px;font-weight:600;text-decoration:none;">Реквизиты</a>
+          <a href="{{ website }}" target="_blank" style="display:inline-block;background:#4C7A36;border:1px solid #4C7A36;border-radius:12px;padding:4px 10px;color:#FFFFFF;font-size:10px;font-weight:700;text-decoration:none;">Сайт</a>
+        </td>
+      </tr></table>
+    </td></tr>
+
+    <!-- ========== 2. ПРИВЕТСТВИЕ + HERO (CONTENT.md, блок 2) ========== -->
+    <tr><td class="px" style="padding:26px 32px 4px;">
+      <p style="margin:0;color:#33373B;font-size:16px;font-weight:600;line-height:1.45;">{{ greeting }}</p>
+    </td></tr>
+    <tr><td class="px" style="padding:10px 32px 8px;">
+      <h1 class="h1" style="margin:0;color:#2E363F;font-size:23px;line-height:1.22;font-weight:800;letter-spacing:-0.2px;">КИПиА и АСУТП под спецификацию — с подбором и документами</h1>
+      <p class="lead" style="margin:12px 0 0;color:#33373B;font-size:12.5px;line-height:1.7;">Поможем закрыть заявку: подберём оборудование по спецификации, проверим совместимость, согласуем наличие и сроки, подготовим комплект документов. Работаем напрямую с производителями и официальными поставщиками. Под каждую спецификацию проверяем применимость и подбираем аналоги, если позиции нет.</p>
+      <img class="img-full" src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/supplies/hero-asutp.jpg" width="300" height="169" alt="Пример АСУТП: шкаф автоматики с контроллерами и рабочее место оператора" style="display:block;width:300px;max-width:100%;height:auto;margin:14px auto 0;border-radius:8px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:14px 0 0;"><tr>
+        <td style="background:#F4F6F8;border-left:5px solid #7DA661;border-radius:6px;padding:11px 13px;">
+          <p style="margin:0;color:#2E363F;font-size:11px;line-height:1.6;font-weight:700;">Преобразователи частоты · ПЛК · датчики КИПиА · электрощитовое оборудование · пневматика · мотор-редукторы</p>
+        </td>
+      </tr></table>
+    </td></tr>
+
+<!-- ========== 4. ПОЧЕМУ СНАБЖЕНЦЫ ВЫБИРАЮТ АСТ: 4 одинаковые карточки 2×2 (CONTENT.md, блок 4) ========== -->
+    <tr><td class="px" style="padding:22px 32px 4px;">
+      <h2 class="h2" style="margin:0;color:#2E363F;font-size:18px;line-height:1.25;font-weight:800;letter-spacing:0.2px;text-transform:uppercase;">Почему снабженцы <span style="color:#4C7A36;">выбирают АСТ</span></h2>
+      <div style="height:10px;"></div>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+        <tr>
+          <td class="stack mv-card" width="50%" valign="top" bgcolor="#E0E4E8" style="background:#E0E4E8;border-radius:10px;padding:16px;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+              <td width="46" valign="middle"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/v2.5.3/backend/email_templates/img/presentation/icons/p2-03.png" width="38" height="38" alt="Прямые поставки и прозрачные цены" style="display:block;width:38px;height:38px;border-radius:8px;max-width:100%;height:auto;"></td>
+              <td valign="middle" height="38" style="color:#2E363F;font-size:12.5px;font-weight:800;line-height:1.3;text-transform:uppercase;letter-spacing:0.2px;padding-left:8px;height:38px;">Прямые поставки и цены</td>
+            </tr></table>
+            <p class="card-text" style="margin:9px 0 0;color:#33373B;font-size:11.5px;line-height:1.6;">Работаем напрямую с производителями и официальными поставщиками — без лишних посредников в цепочке. Условия и цены согласуем по вашей спецификации.</p>
+          </td>
+          <td class="gap-spacer" width="12" style="width:12px;font-size:10px;line-height:10px;">&nbsp;</td>
+          <td class="stack mv-card" width="50%" valign="top" bgcolor="#E0E4E8" style="background:#E0E4E8;border-radius:10px;padding:16px;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+              <td width="46" valign="middle"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/v2.5.3/backend/email_templates/img/presentation/icons/p2-12.png" width="38" height="38" alt="Наличие и сроки поставки" style="display:block;width:38px;height:38px;border-radius:8px;max-width:100%;height:auto;"></td>
+              <td valign="middle" height="38" style="color:#2E363F;font-size:12.5px;font-weight:800;line-height:1.3;text-transform:uppercase;letter-spacing:0.2px;padding-left:8px;height:38px;">Наличие и сроки</td>
+            </tr></table>
+            <p class="card-text" style="margin:9px 0 0;color:#33373B;font-size:11.5px;line-height:1.6;">Подбираем с учётом наличия и логистики, предлагаем варианты по срокам. По востребованным позициям ориентируемся на складскую программу. Сроки уточняем под график вашей закупки.</p>
+          </td>
+        </tr>
+        <tr><td class="gap-spacer" colspan="3" height="12" style="height:12px;font-size:10px;line-height:10px;">&nbsp;</td></tr>
+        <tr>
+          <td class="stack mv-card" width="50%" valign="top" bgcolor="#E0E4E8" style="background:#E0E4E8;border-radius:10px;padding:16px;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+              <td width="46" valign="middle"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/v2.5.3/backend/email_templates/img/presentation/icons/p2-13.png" width="38" height="38" alt="Документы и сертификаты на оборудование" style="display:block;width:38px;height:38px;border-radius:8px;max-width:100%;height:auto;"></td>
+              <td valign="middle" height="38" style="color:#2E363F;font-size:12.5px;font-weight:800;line-height:1.3;text-transform:uppercase;letter-spacing:0.2px;padding-left:8px;height:38px;">Документы и сертификаты</td>
+            </tr></table>
+            <p class="card-text" style="margin:9px 0 0;color:#33373B;font-size:11.5px;line-height:1.6;">Передаём документы на оборудование и закрывающие документы для бухгалтерии. Состав комплекта согласуем по позициям.</p>
+          </td>
+          <td class="gap-spacer" width="12" style="width:12px;font-size:10px;line-height:10px;">&nbsp;</td>
+          <td class="stack mv-card" width="50%" valign="top" bgcolor="#E0E4E8" style="background:#E0E4E8;border-radius:10px;padding:16px;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+              <td width="46" valign="middle"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/v2.5.3/backend/email_templates/img/presentation/icons/p2-04.png" width="38" height="38" alt="Сопровождение и подбор аналогов" style="display:block;width:38px;height:38px;border-radius:8px;max-width:100%;height:auto;"></td>
+              <td valign="middle" height="38" style="color:#2E363F;font-size:12.5px;font-weight:800;line-height:1.3;text-transform:uppercase;letter-spacing:0.2px;padding-left:8px;height:38px;">Сопровождение и замена</td>
+            </tr></table>
+            <p class="card-text" style="margin:9px 0 0;color:#33373B;font-size:11.5px;line-height:1.6;">Если позиция снята с производства или недоступна — предложим актуальный аналог. Поможем с применением и техническими вопросами.</p>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+
+<!-- ========== 5. ЧТО ПОСТАВЛЯЕМ: 6 категорий 2×3 (CONTENT.md, блок 3) ========== -->
+    <tr><td class="px" style="padding:24px 32px 8px;background:#F4F6F8;">
+      <h2 class="h2" style="margin:0 0 10px;color:#2E363F;font-size:18px;line-height:1.25;font-weight:800;letter-spacing:0.2px;text-transform:uppercase;">Что <span style="color:#4C7A36;">поставляем</span></h2>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+        <tr>
+          <td class="stack mv-card cat-card" width="50%" valign="top" bgcolor="#E0E4E8" style="background:#E0E4E8;border-radius:10px;padding:0;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+              <tr><td class="cat-img-cell" align="center" valign="middle" height="150" style="height:150px;padding:10px 10px 0;">
+                <img class="cat-img" src="https://raw.githubusercontent.com/IgorLamakin/ast-email/v2.5.3/backend/email_templates/img/presentation/products/p4-1.jpg" width="104" height="130" alt="Преобразователи частоты" style="display:block;height:auto;max-height:130px;width:auto;max-width:100%;margin:0 auto;">
+              </td></tr>
+              <tr><td class="cat-body" style="padding:9px 14px 14px;">
+                <p style="margin:0 0 4px;color:#2E363F;font-size:12.5px;font-weight:800;line-height:1.3;text-transform:uppercase;">Преобразователи частоты</p>
+                <p class="card-text" style="margin:0;color:#33373B;font-size:11.5px;line-height:1.6;">Управление электроприводом: регулирование частоты вращения, снижение пусковых токов, защита привода.</p>
+              </td></tr>
+            </table>
+          </td>
+          <td class="gap-spacer" width="12" style="width:12px;font-size:10px;line-height:10px;">&nbsp;</td>
+          <td class="stack mv-card cat-card" width="50%" valign="top" bgcolor="#E0E4E8" style="background:#E0E4E8;border-radius:10px;padding:0;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+              <tr><td class="cat-img-cell" align="center" valign="middle" height="150" style="height:150px;padding:10px 10px 0;">
+                <img class="cat-img" src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/supplies/plc.jpg" width="195" height="130" alt="Программируемый логический контроллер (ПЛК) OPTIMUS DRIVE" style="display:block;height:auto;max-height:130px;width:auto;max-width:100%;margin:0 auto;">
+              </td></tr>
+              <tr><td class="cat-body" style="padding:9px 14px 14px;">
+                <p style="margin:0 0 4px;color:#2E363F;font-size:12.5px;font-weight:800;line-height:1.3;text-transform:uppercase;">Программируемые логические контроллеры (ПЛК)</p>
+                <p class="card-text" style="margin:0;color:#33373B;font-size:11.5px;line-height:1.6;">Логика управления в жёстком цикле, интеграция с существующими системами АСУ ТП.</p>
+              </td></tr>
+            </table>
+          </td>
+        </tr>
+        <tr><td class="gap-spacer" colspan="3" height="12" style="height:12px;font-size:10px;line-height:10px;">&nbsp;</td></tr>
+        <tr>
+          <td class="stack mv-card cat-card" width="50%" valign="top" bgcolor="#E0E4E8" style="background:#E0E4E8;border-radius:10px;padding:0;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+              <tr><td class="cat-img-cell" align="center" valign="middle" height="150" style="height:150px;padding:10px 10px 0;">
+                <img class="cat-img" src="https://raw.githubusercontent.com/IgorLamakin/ast-email/v2.5.3/backend/email_templates/img/presentation/products/p5-1.jpg" width="130" height="130" alt="Датчики КИПиА" style="display:block;height:auto;max-height:130px;width:auto;max-width:100%;margin:0 auto;">
+              </td></tr>
+              <tr><td class="cat-body" style="padding:9px 14px 14px;">
+                <p style="margin:0 0 4px;color:#2E363F;font-size:12.5px;font-weight:800;line-height:1.3;text-transform:uppercase;">Датчики КИПиА</p>
+                <p class="card-text" style="margin:0;color:#33373B;font-size:11.5px;line-height:1.6;">Давление, температура, расход, уровень — стабильные измерения и стандартные интерфейсы для интеграции.</p>
+              </td></tr>
+            </table>
+          </td>
+          <td class="gap-spacer" width="12" style="width:12px;font-size:10px;line-height:10px;">&nbsp;</td>
+          <td class="stack mv-card cat-card" width="50%" valign="top" bgcolor="#E0E4E8" style="background:#E0E4E8;border-radius:10px;padding:0;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+              <tr><td class="cat-img-cell" align="center" valign="middle" height="150" style="height:150px;padding:10px 10px 0;">
+                <img class="cat-img" src="https://raw.githubusercontent.com/IgorLamakin/ast-email/v2.5.3/backend/email_templates/img/presentation/products/p5-3.jpg" width="195" height="130" alt="Электрощитовое оборудование" style="display:block;height:auto;max-height:130px;width:auto;max-width:100%;margin:0 auto;">
+              </td></tr>
+              <tr><td class="cat-body" style="padding:9px 14px 14px;">
+                <p style="margin:0 0 4px;color:#2E363F;font-size:12.5px;font-weight:800;line-height:1.3;text-transform:uppercase;">Электрощитовое оборудование</p>
+                <p class="card-text" style="margin:0;color:#33373B;font-size:11.5px;line-height:1.6;">Автоматические выключатели, контакторы, реле, клеммы, сигнальная арматура для щитов и шкафов.</p>
+              </td></tr>
+            </table>
+          </td>
+        </tr>
+        <tr><td class="gap-spacer" colspan="3" height="12" style="height:12px;font-size:10px;line-height:10px;">&nbsp;</td></tr>
+        <tr>
+          <td class="stack mv-card cat-card" width="50%" valign="top" bgcolor="#E0E4E8" style="background:#E0E4E8;border-radius:10px;padding:0;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+              <tr><td class="cat-img-cell" align="center" valign="middle" height="150" style="height:150px;padding:10px 10px 0;">
+                <img class="cat-img" src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/supplies/pneumatics-elhart.jpg" width="130" height="130" alt="Пневмоцилиндр и пневмоарматура для исполнительных механизмов" style="display:block;height:auto;max-height:130px;width:auto;max-width:100%;margin:0 auto;">
+              </td></tr>
+              <tr><td class="cat-body" style="padding:9px 14px 14px;">
+                <p style="margin:0 0 4px;color:#2E363F;font-size:12.5px;font-weight:800;line-height:1.3;text-transform:uppercase;">Пневматика</p>
+                <p class="card-text" style="margin:0;color:#33373B;font-size:11.5px;line-height:1.6;">Пневмоцилиндры, клапаны, фитинги и трубопроводная арматура для исполнительных механизмов.</p>
+              </td></tr>
+            </table>
+          </td>
+          <td class="gap-spacer" width="12" style="width:12px;font-size:10px;line-height:10px;">&nbsp;</td>
+          <td class="stack mv-card cat-card" width="50%" valign="top" bgcolor="#E0E4E8" style="background:#E0E4E8;border-radius:10px;padding:0;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+              <tr><td class="cat-img-cell" align="center" valign="middle" height="150" style="height:150px;padding:10px 10px 0;">
+                <img class="cat-img" src="https://raw.githubusercontent.com/IgorLamakin/ast-email/master/backend/email_templates/img/supplies/motor-reducer.jpg" width="202" height="130" alt="Мотор-редуктор для приводов конвейеров и мешалок" style="display:block;height:auto;max-height:130px;width:auto;max-width:100%;margin:0 auto;">
+              </td></tr>
+              <tr><td class="cat-body" style="padding:9px 14px 14px;">
+                <p style="margin:0 0 4px;color:#2E363F;font-size:12.5px;font-weight:800;line-height:1.3;text-transform:uppercase;">Мотор-редукторы</p>
+                <p class="card-text" style="margin:0;color:#33373B;font-size:11.5px;line-height:1.6;">Привод конвейеров, мешалок, подъёмных механизмов — с нужными оборотами и усилием.</p>
+              </td></tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+
+<!-- ========== 6. БРЕНДЫ И ПОСТАВКИ (правка заказчика: как в «Презентации компании») ==========
+     Вместо длинного текстового списка — картинка-полоса логотипов brands-final.png (v2.5.3)
+     и короткая подпись. Все img: max-width:100%;height:auto. -->
+    <tr><td class="px" style="padding:22px 32px 6px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#E0E4E8" style="background:#E0E4E8;border-radius:10px;"><tr>
+        <td style="padding:14px 16px 16px;">
+          <p style="margin:0 0 6px;color:#2E363F;font-size:12.5px;font-weight:800;line-height:1.3;text-transform:uppercase;letter-spacing:0.2px;">Бренды и поставки</p>
+          <p class="card-text" style="margin:0 0 4px;color:#33373B;font-size:11.5px;line-height:1.6;">Работаем напрямую с производителями и официальными поставщиками.</p>
+          <img class="brands-img" src="https://raw.githubusercontent.com/IgorLamakin/ast-email/v2.5.3/backend/email_templates/img/presentation/brands-final.png" width="536" height="262" alt="Бренды-партнёры: ОВЕН, ЭЛЕМЕР, WIKA, Siemens, ABB, Schneider Electric, Phoenix Contact, Danfoss и другие" style="display:block;width:100%;max-width:536px;height:auto;margin:10px 0 8px;border-radius:6px;">
+          <p style="margin:0 0 4px;color:#2E363F;font-size:11.5px;font-weight:700;line-height:1.5;">и другие бренды — под заказ</p>
+          <p class="card-text" style="margin:0;color:#33373B;font-size:11.5px;line-height:1.6;">Под каждую спецификацию уточняем наличие, сроки и комплект документов. Если нужного бренда нет в списке — подберём вариант под задачу.</p>
+        </td>
+      </tr></table>
+    </td></tr>
+
+<!-- ========== 7. КАК ПРОХОДИТ ЗАКАЗ + ДОКУМЕНТЫ ДЛЯ ЗАКУПКИ (CONTENT.md, блоки 6–7) ========== -->
+    <tr><td class="px" style="padding:24px 32px 10px;background:#F4F6F8;">
+      <h2 class="h2" style="margin:0 0 10px;color:#2E363F;font-size:18px;line-height:1.25;font-weight:800;letter-spacing:0.2px;text-transform:uppercase;">Как проходит <span style="color:#4C7A36;">заказ</span></h2>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+        <tr><td style="padding:0 0 8px 0;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:8px;border-left:5px solid #7DA661;"><tr>
+            <td width="52" align="center" valign="top" style="padding:12px 0 12px 12px;"><div style="color:#4C7A36;font-size:20px;font-weight:800;line-height:1.1;">1</div></td>
+            <td valign="top" style="padding:11px 14px 12px 8px;">
+              <p style="margin:0 0 3px;color:#2E363F;font-size:12.5px;font-weight:800;line-height:1.3;text-transform:uppercase;letter-spacing:0.2px;">Заявка или спецификация.</p>
+              <p class="card-text" style="margin:0;color:#33373B;font-size:11.5px;line-height:1.6;">Пришлите перечень позиций — проверим состав и полноту данных.</p>
+            </td>
+          </tr></table>
+        </td></tr>
+        <tr><td style="padding:0 0 8px 0;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:8px;border-left:5px solid #7DA661;"><tr>
+            <td width="52" align="center" valign="top" style="padding:12px 0 12px 12px;"><div style="color:#4C7A36;font-size:20px;font-weight:800;line-height:1.1;">2</div></td>
+            <td valign="top" style="padding:11px 14px 12px 8px;">
+              <p style="margin:0 0 3px;color:#2E363F;font-size:12.5px;font-weight:800;line-height:1.3;text-transform:uppercase;letter-spacing:0.2px;">Подбор и проверка.</p>
+              <p class="card-text" style="margin:0;color:#33373B;font-size:11.5px;line-height:1.6;">Проверим совместимость и условия эксплуатации, предложим аналоги при необходимости.</p>
+            </td>
+          </tr></table>
+        </td></tr>
+        <tr><td style="padding:0 0 8px 0;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:8px;border-left:5px solid #7DA661;"><tr>
+            <td width="52" align="center" valign="top" style="padding:12px 0 12px 12px;"><div style="color:#4C7A36;font-size:20px;font-weight:800;line-height:1.1;">3</div></td>
+            <td valign="top" style="padding:11px 14px 12px 8px;">
+              <p style="margin:0 0 3px;color:#2E363F;font-size:12.5px;font-weight:800;line-height:1.3;text-transform:uppercase;letter-spacing:0.2px;">КП с ценами и сроками.</p>
+              <p class="card-text" style="margin:0;color:#33373B;font-size:11.5px;line-height:1.6;">Согласуем позиции, количество, цены и сроки и зафиксируем в коммерческом предложении.</p>
+            </td>
+          </tr></table>
+        </td></tr>
+        <tr><td style="padding:0 0 8px 0;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:8px;border-left:5px solid #7DA661;"><tr>
+            <td width="52" align="center" valign="top" style="padding:12px 0 12px 12px;"><div style="color:#4C7A36;font-size:20px;font-weight:800;line-height:1.1;">4</div></td>
+            <td valign="top" style="padding:11px 14px 12px 8px;">
+              <p style="margin:0 0 3px;color:#2E363F;font-size:12.5px;font-weight:800;line-height:1.3;text-transform:uppercase;letter-spacing:0.2px;">Договор и поставка.</p>
+              <p class="card-text" style="margin:0;color:#33373B;font-size:11.5px;line-height:1.6;">Оформим договор и счёт, организуем поставку по согласованному графику.</p>
+            </td>
+          </tr></table>
+        </td></tr>
+        <tr><td style="padding:0 0 8px 0;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:8px;border-left:5px solid #7DA661;"><tr>
+            <td width="52" align="center" valign="top" style="padding:12px 0 12px 12px;"><div style="color:#4C7A36;font-size:20px;font-weight:800;line-height:1.1;">5</div></td>
+            <td valign="top" style="padding:11px 14px 12px 8px;">
+              <p style="margin:0 0 3px;color:#2E363F;font-size:12.5px;font-weight:800;line-height:1.3;text-transform:uppercase;letter-spacing:0.2px;">Документы и поддержка.</p>
+              <p class="card-text" style="margin:0;color:#33373B;font-size:11.5px;line-height:1.6;">Передадим документы на оборудование и останемся на связи по применению.</p>
+            </td>
+          </tr></table>
+        </td></tr>
+      </table>
+    </td></tr>
+
+    <tr><td class="px" style="padding:20px 32px 6px;">
+      <h2 class="h2" style="margin:0 0 10px;color:#2E363F;font-size:18px;line-height:1.25;font-weight:800;letter-spacing:0.2px;text-transform:uppercase;">Документы <span style="color:#4C7A36;">для закупки</span></h2>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#E0E4E8" style="background:#E0E4E8;border-radius:10px;"><tr>
+        <td width="62" valign="top" style="padding:14px 0 14px 14px;"><img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/v2.5.3/backend/email_templates/img/presentation/icons/p2-06.png" width="40" height="40" alt="Комплект документов для закупки: ТУ, паспорта, сертификаты" style="display:block;width:40px;height:40px;border-radius:8px;max-width:100%;height:auto;"></td>
+        <td valign="top" style="padding:14px 16px 14px 10px;">
+          <p class="card-text" style="margin:0;color:#33373B;font-size:11.5px;line-height:1.6;">Для оформления закупки предоставляем: коммерческое предложение с ценами и сроками; спецификацию и счёт; договор и закрывающие документы; технические условия, паспорта и сертификаты на оборудование — по позициям. Комплект документов согласуем заранее, чтобы бухгалтерии и складу было достаточно данных.</p>
+        </td>
+      </tr></table>
+    </td></tr>
+
+<!-- ========== 8. CTA (CONTENT.md, блок 8) ========== -->
+    <tr><td class="px" style="padding:22px 32px 6px;text-align:center;">
+      <h2 class="h2" style="margin:0 0 6px;color:#2E363F;font-size:18px;line-height:1.3;font-weight:800;">Пришлите спецификацию — вернёмся с ценами и сроками</h2>
+      <p class="lead" style="margin:0 0 14px;color:#33373B;font-size:11.5px;line-height:1.65;">Проверим состав, предложим аналоги и подтвердим наличие в рабочее время. Если готовой спецификации нет — пришлите перечень позиций или опишите задачу.</p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="btn-row"><tr>
+        <td width="50%" align="center" style="padding:0 5px 0 0;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+            <td class="btn-td" align="center" bgcolor="#4C7A36" style="background:#4C7A36;border-radius:6px;mso-padding-alt:13px 18px;">
+              <a class="btn" href="mailto:{{ sender_email }}?subject=%D0%97%D0%B0%D0%BF%D1%80%D0%BE%D1%81%20%D0%9A%D0%9F%3A%20%D0%9A%D0%98%D0%9F%D0%B8%D0%90%20%D0%B8%20%D0%90%D0%A1%D0%A3%D0%A2%D0%9F" style="display:inline-block;padding:13px 18px;mso-padding-alt:0;color:#FFFFFF;font-size:12.5px;font-weight:700;text-decoration:none;border-radius:6px;">Запросить КП</a>
+            </td>
+          </tr></table>
+        </td>
+        <td width="50%" align="center" style="padding:0 0 0 5px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+            <td class="btn-td" align="center" style="border:2px solid #4C7A36;border-radius:6px;mso-padding-alt:11px 18px;">
+              <a class="btn btn-outline" href="mailto:{{ sender_email }}?subject=%D0%A1%D0%BF%D0%B5%D1%86%D0%B8%D1%84%D0%B8%D0%BA%D0%B0%D1%86%D0%B8%D1%8F%3A%20%D0%9A%D0%98%D0%9F%D0%B8%D0%90%20%D0%B8%20%D0%90%D0%A1%D0%A3%D0%A2%D0%9F" style="display:inline-block;padding:11px 18px;mso-padding-alt:0;color:#4C7A36;font-size:12.5px;font-weight:700;text-decoration:none;border-radius:6px;">Прислать спецификацию</a>
+            </td>
+          </tr></table>
+        </td>
+      </tr></table>
+      <p style="margin:10px 0 0;color:#5B6470;font-size:10px;line-height:1.5;">Или позвоните: <a href="tel:{{ phone }}" style="color:#4C7A36;text-decoration:none;font-weight:700;">{{ phone }}</a></p>
+    </td></tr>
+
+<!-- ========== 9. ТЁМНЫЙ КОНТАКТНЫЙ БЛОК + ПОДВАЛ (CONTENT.md, блок 9) ========== -->
+    <tr><td align="center" style="padding:10px 12px 22px;">
+      <!--[if mso]><table role="presentation" width="480" cellspacing="0" cellpadding="0" border="0" align="center"><tr><td><![endif]-->
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="container-narrow" style="width:100%;max-width:480px;margin:0 auto;background:#2E363F;border-radius:8px;border-right:6px solid #7DA661;">
+        <tr><td style="padding:20px 22px 6px;">
+          <p style="margin:0;color:#C9D2DA;font-size:10px;line-height:1.6;">Вы получили это письмо как представитель службы снабжения или закупок: помогаем закрывать заявки по КИПиА и АСУТП — от подбора до документов.</p>
+        </td></tr>
+        <tr><td class="contact-col" style="padding:8px 22px 20px;color:#FFFFFF;font-size:10.5px;line-height:1.65;">
+          <p style="margin:0 0 6px;color:#C9D2DA;font-size:10px;">С уважением,</p>
+          <p style="margin:0 0 1px;color:#FFFFFF;font-size:11px;font-weight:700;">{{ full_name }}</p>
+          <p style="margin:0 0 8px;color:#FFFFFF;font-size:10px;">{{ position }}, {{ company }}</p>
+          <p style="margin:0;color:#FFFFFF;font-size:10px;line-height:1.8;">
+            <a href="tel:{{ phone }}" style="color:#FFFFFF;text-decoration:none;">{{ phone }}</a> · <a href="mailto:{{ sender_email }}" style="color:#FFFFFF;text-decoration:none;">{{ sender_email }}</a><br>
+            <a href="{{ website }}" target="_blank" style="color:#FFFFFF;text-decoration:none;">{{ website }}</a><br>
+            {{ address }}
+          </p>
+        </td></tr>
+      </table>
+      <!--[if mso]></td></tr></table><![endif]-->
+    </td></tr>
+
+    <tr><td class="px footer-pad" style="padding:14px 32px 22px;border-top:1px solid #E3E6E8;background:#FFFFFF;">
+      <p class="small" style="margin:0 0 7px;color:#5A626B;font-size:10.5px;line-height:1.6;text-align:center;">
+        Если тема неактуальна — <a href="mailto:{{ sender_email }}?subject=%D0%9E%D1%82%D0%BF%D0%B8%D1%81%D0%BA%D0%B0" style="color:#4C7A36;text-decoration:underline;">ответьте на письмо словом «отписаться»</a>, и мы исключим адрес из рассылок.
+      </p>
+      <p class="small" style="margin:0 0 7px;color:#5A626B;font-size:10.5px;line-height:1.6;text-align:center;">
+        Письмо отправлено по деловому адресу организации; персональные данные не передаются третьим лицам. Письмо отправлено на адрес {{ recipient_email }}. Ответим в рабочее время.
+      </p>
+      <p class="small" style="margin:0;color:#5A626B;font-size:10px;line-height:1.6;text-align:center;">© {{ company }} · {{ website }}</p>
+    </td></tr>
+
+  </table>
+  <!--[if mso]></td></tr></table><![endif]-->
+
+</td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</body>
 </html>
