@@ -8,6 +8,7 @@
     :root {
       --graphite: #1a2332;
       --ink-900: #1a2332;
+      --ink-700: #374151;
       --ink-500: #6b7280;
       --signal: #f26a21;
       --signal-600: #dd5c18;
@@ -15,6 +16,12 @@
       --canvas: #ffffff;
       --bg-page: #eef1f5;
       --ok: #16a34a;
+      --warn: #b45309;
+      --warn-bg: #fff7ed;
+      --warn-border: #fed7aa;
+      --err: #b91c1c;
+      --err-bg: #fef2f2;
+      --err-border: #fecaca;
       --border: #e5e7eb;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -23,8 +30,9 @@
       background: var(--canvas);
       color: var(--ink-900);
       user-select: none;
+      overflow-y: auto;
     }
-    .card { display: flex; flex-direction: column; height: 100vh; padding: 24px 26px; }
+    .card { display: flex; flex-direction: column; min-height: 100vh; padding: 22px 26px; }
     .badge {
       display: inline-block; align-self: flex-start;
       background: var(--signal-700); color: #fff;
@@ -32,54 +40,126 @@
       letter-spacing: 0.6px; padding: 4px 10px; border-radius: 4px;
       margin-bottom: 14px;
     }
-    h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
-    .ver { color: var(--ink-500); font-size: 14px; margin-bottom: 16px; }
+    h1 { font-size: 21px; font-weight: 700; margin-bottom: 6px; }
+    .ver { color: var(--ink-500); font-size: 14px; margin-bottom: 12px; }
+
+    /* Баннер прав на папку установки: показываем ДО скачивания, чтобы человек
+       знал про возможный UAC и мог сразу скачать установщик вручную. */
+    .banner {
+      display: flex; gap: 12px; align-items: flex-start;
+      background: var(--warn-bg); border: 1px solid var(--warn-border);
+      border-radius: 8px; padding: 12px 14px; margin-bottom: 12px;
+      font-size: 13px; line-height: 1.5; color: var(--warn);
+    }
+    .banner-text { flex: 1; }
+    .banner .ghost.small { flex: 0 0 auto; }
+
+    .error-box {
+      background: var(--err-bg); border: 1px solid var(--err-border);
+      border-radius: 8px; padding: 12px 14px; margin-bottom: 12px;
+    }
+    .error-title { font-size: 14px; font-weight: 700; color: var(--err); margin-bottom: 6px; }
+    .error-hint { font-size: 13px; line-height: 1.55; color: var(--ink-900); white-space: pre-wrap; }
+    .error-tech { font-size: 12px; color: var(--ink-500); margin-top: 8px; word-break: break-word; }
+    .error-details { margin-top: 8px; font-size: 12px; color: var(--ink-500); }
+    .error-details summary { cursor: pointer; }
+    .error-details pre {
+      margin-top: 6px; max-height: 120px; overflow: auto;
+      background: #fff; border: 1px solid var(--border); border-radius: 6px;
+      padding: 8px; font-size: 11px; line-height: 1.45;
+      white-space: pre-wrap; word-break: break-word; user-select: text;
+    }
+
     .notes {
-      flex: 1; overflow: auto; min-height: 120px;
+      flex: 1; overflow: auto; min-height: 84px; max-height: 210px;
       background: var(--canvas); border: 1px solid var(--border);
-      border-radius: 8px; padding: 16px; font-size: 13px; line-height: 1.6;
+      border-radius: 8px; padding: 14px; font-size: 13px; line-height: 1.6;
       white-space: pre-wrap; user-select: text;
     }
     .notes ul { padding-left: 20px; margin: 6px 0; }
     .notes li { margin-bottom: 4px; }
-    .progress { margin: 14px 0 4px; }
+
+    .progress { margin: 12px 0 2px; }
     .bar { height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; }
     .bar-fill { height: 100%; width: 0; background: var(--signal-700); transition: width 0.2s; }
     .pct { font-size: 12px; color: var(--ink-500); margin-top: 4px; }
-    .status { font-size: 13px; color: var(--ink-500); margin: 10px 0 2px; }
-    .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+    .status { font-size: 13px; color: var(--ink-500); margin: 10px 0 2px; white-space: pre-wrap; }
+
+    .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
     button {
-      border: none; border-radius: 6px; padding: 10px 18px; font-size: 14px;
+      border: none; border-radius: 6px; padding: 10px 16px; font-size: 14px;
       font-weight: 600; cursor: pointer; transition: background 0.15s, opacity 0.15s;
     }
+    button:disabled { cursor: default; }
     .primary { background: var(--signal-700); color: #fff; }
     .primary:hover { background: var(--signal-600); }
-    .primary:disabled { opacity: 0.55; cursor: default; }
+    .primary:disabled { opacity: 0.55; }
     .ghost { background: transparent; color: var(--ink-500); border: 1px solid var(--border); }
     .ghost:hover { background: #f3f4f6; }
-    .hint { font-size: 12px; color: var(--ink-500); margin-top: 12px; text-align: right; }
+    .ghost.small { padding: 7px 12px; font-size: 12px; }
+    .ghost:disabled { opacity: 0.5; }
+
+    .footer {
+      display: flex; gap: 14px; align-items: center; justify-content: space-between;
+      margin-top: 12px; flex-wrap: wrap;
+    }
+    .linkbtn {
+      background: none; border: none; padding: 0; color: var(--signal-700);
+      font-size: 12px; font-weight: 600; text-decoration: underline; cursor: pointer;
+    }
+    .linkbtn:hover { color: var(--signal-600); }
+    .hint { font-size: 12px; color: var(--ink-500); }
   </style>
 </head>
 <body>
   <div class="card">
     <div class="badge">Обновление приложения</div>
-    <h1>Доступна новая версия</h1>
+    <h1 id="title">Доступна новая версия</h1>
     <div class="ver" id="ver">Проверка…</div>
+
+    <!-- Предупреждение о правах на папку установки (Program Files). -->
+    <div class="banner" id="banner" style="display:none">
+      <div class="banner-text" id="bannerText"></div>
+      <button id="bannerManual" class="ghost small">Скачать вручную</button>
+    </div>
+
+    <!-- Причина сбоя: текст, этап и код ошибки + технические подробности. -->
+    <div class="error-box" id="errorBox" style="display:none">
+      <div class="error-title">Не удалось обновить автоматически</div>
+      <div class="error-hint" id="errorHint"></div>
+      <div class="error-tech" id="errorTech"></div>
+      <details class="error-details" id="errorDetails" style="display:none">
+        <summary>Технические подробности</summary>
+        <pre id="errorStack"></pre>
+      </details>
+    </div>
+
     <div class="notes" id="notes"></div>
-    <div class="status" id="status"></div>
+
     <div class="progress" id="progressWrap" style="display:none">
       <div class="bar"><div class="bar-fill" id="barFill"></div></div>
       <div class="pct" id="pct"></div>
     </div>
+
+    <div class="status" id="status"></div>
+
     <div class="actions">
       <button id="btnSkip" class="ghost">Пропустить</button>
+      <!-- Кнопка ручной загрузки видна ВСЕГДА: это запасной путь для любого
+           пользователя, даже если автообновление работает. -->
+      <button id="btnManual" class="ghost">Скачать установщик вручную</button>
       <button id="btnInstall" class="primary">Установить обновление</button>
     </div>
-    <div class="hint">Ваши шаблоны, контакты и история отправок сохранятся.</div>
+
+    <div class="footer">
+      <button id="btnCopy" class="linkbtn">Скопировать сведения для поддержки</button>
+      <span class="hint" id="hint">Шаблоны, контакты и история отправок сохранятся.</span>
+    </div>
   </div>
 
   <script>
   const ast = window.astAPI
+  const titleEl = document.getElementById('title')
   const verEl = document.getElementById('ver')
   const notesEl = document.getElementById('notes')
   const statusEl = document.getElementById('status')
@@ -88,11 +168,45 @@
   const pctEl = document.getElementById('pct')
   const btnInstall = document.getElementById('btnInstall')
   const btnSkip = document.getElementById('btnSkip')
+  const btnManual = document.getElementById('btnManual')
+  const btnCopy = document.getElementById('btnCopy')
+  const btnBannerManual = document.getElementById('bannerManual')
+  const bannerEl = document.getElementById('banner')
+  const bannerTextEl = document.getElementById('bannerText')
+  const errorBox = document.getElementById('errorBox')
+  const errorHintEl = document.getElementById('errorHint')
+  const errorTechEl = document.getElementById('errorTech')
+  const errorDetailsEl = document.getElementById('errorDetails')
+  const errorStackEl = document.getElementById('errorStack')
 
-  let currentVersionInfo = null
+  // Текущее состояние окна. Держим одним объектом, чтобы перерисовка после
+  // любого события (info/status) не теряла уже известные данные.
+  const view = {
+    state: 'none',
+    currentVersion: '',
+    version: '',
+    releaseNotes: '',
+    writable: null,
+    installDir: '',
+    progress: 0,
+    total: 0,
+    transferred: 0,
+    error: null,
+    canRetry: false,
+    canInstall: false,
+    busy: false,
+  }
 
   function esc(s) {
-    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  }
+
+  function formatBytes(bytes) {
+    const value = Number(bytes)
+    if (!bytes || !isFinite(value) || value <= 0) return ''
+    const mb = value / (1024 * 1024)
+    if (mb >= 1024) return (Math.round((mb / 1024) * 10) / 10).toString().replace('.', ',') + ' ГБ'
+    return Math.round(mb) + ' МБ'
   }
 
   // Компактный рендер release-заметок (GitHub-style):
@@ -123,53 +237,266 @@
     return out.join('')
   }
 
-  function renderProgress(payload) {
-    progressWrap.style.display = 'block'
-    const p = payload && payload.progress != null ? payload.progress : 0
-    barFill.style.width = Math.min(100, p) + '%'
-    pctEl.textContent = (payload && payload.total) ? ('Загружено ' + Math.round(payload.progress) + '%') : 'Загрузка обновления…'
+  function stageTitle(stage) {
+    if (stage === 'check') return 'проверка обновлений'
+    if (stage === 'download') return 'загрузка обновления'
+    if (stage === 'install') return 'установка обновления'
+    return ''
   }
 
-  ast.on('update:info', (info) => {
-    currentVersionInfo = info
-    verEl.innerHTML = 'Вышла версия <b>' + esc(info.version) + '</b> (у вас: ' + esc(info.currentVersion) + ')'
-    notesEl.innerHTML = formatNotes(info.releaseNotes)
-    if (info.downloading) renderProgress({ progress: 0 })
-  })
-
-  ast.on('update:status', (payload) => {
-    if (payload.state === 'downloading') renderProgress(payload)
-    if (payload.state === 'downloaded') {
-      statusEl.textContent = 'Обновление загружено, применяем…'
-      btnInstall.disabled = true
+  function render() {
+    // Заголовок и версия
+    if (view.state === 'error') {
+      titleEl.textContent = 'Не удалось обновить приложение'
+    } else if (view.state === 'downloaded') {
+      titleEl.textContent = 'Обновление загружено'
+    } else if (view.state === 'available') {
+      titleEl.textContent = 'Доступна новая версия'
+    } else if (view.state === 'downloading') {
+      titleEl.textContent = 'Загрузка обновления'
+    } else {
+      titleEl.textContent = 'Обновление приложения'
     }
-    if (payload.state === 'error') {
-      statusEl.textContent = 'Не удалось проверить/загрузить обновление: ' + esc(payload.message || '')
-      btnInstall.disabled = false
+    if (view.version) {
+      verEl.textContent = 'Вышла версия ' + view.version +
+        (view.currentVersion ? ' (у вас: ' + view.currentVersion + ')' : '')
+    } else if (view.currentVersion) {
+      verEl.textContent = 'Текущая версия: ' + view.currentVersion
+    }
+
+    // Баннер про права на папку установки. Показываем и в состоянии ошибки,
+    // и до скачивания - если запись в папку установки запрещена, высока
+    // вероятность, что автоматическая установка не применится.
+    if (view.writable === false) {
+      bannerEl.style.display = 'flex'
+      bannerTextEl.textContent = 'Приложение установлено в папку, для записи в которую нужны права администратора' +
+        (view.installDir ? ' (' + view.installDir + ')' : '') +
+        '. Автообновление может потребовать подтверждения Windows. Если установка не применится — скачайте установщик вручную и запустите его от имени администратора.'
+    } else {
+      bannerEl.style.display = 'none'
+    }
+
+    // Ошибка
+    if (view.error) {
+      errorBox.style.display = 'block'
+      errorHintEl.textContent = view.error.hint || 'Автоматическое обновление не удалось. Скачайте установщик вручную.'
+      const stage = stageTitle(view.error.stage)
+      errorTechEl.textContent = [
+        view.error.code ? 'Код: ' + view.error.code : '',
+        stage ? 'Этап: ' + stage : '',
+        view.error.message ? 'Сообщение: ' + view.error.message : '',
+      ].filter(Boolean).join(' · ')
+      const stack = view.error.stack || ''
+      if (stack) {
+        errorDetailsEl.style.display = 'block'
+        errorStackEl.textContent = stack
+      } else {
+        errorDetailsEl.style.display = 'none'
+      }
+    } else {
+      errorBox.style.display = 'none'
+    }
+
+    // Заметки о версии
+    notesEl.innerHTML = view.releaseNotes ? formatNotes(view.releaseNotes) : formatNotes('')
+
+    // Прогресс
+    if (view.state === 'downloading') {
+      progressWrap.style.display = 'block'
+      const percent = Math.max(0, Math.min(100, Math.round(view.progress || 0)))
+      barFill.style.width = percent + '%'
+      const downloaded = formatBytes(view.transferred || (view.total ? (view.total * percent) / 100 : 0))
+      pctEl.textContent = 'Загружено ' + percent + '%' + (downloaded ? ' · ' + downloaded + ' из ' + formatBytes(view.total) : '')
+    } else {
+      progressWrap.style.display = 'none'
+      barFill.style.width = '0%'
+    }
+
+    // Кнопки
+    btnSkip.style.display = view.version && view.state !== 'downloading' ? '' : 'none'
+    btnSkip.disabled = view.busy || view.state === 'downloading' || view.state === 'downloaded'
+    btnManual.disabled = view.busy
+    if (view.state === 'downloading') {
+      btnInstall.textContent = 'Загрузка… ' + Math.round(view.progress || 0) + '%'
+      btnInstall.disabled = true
+    } else if (view.state === 'error') {
+      // После сбоя загрузки обновление обычно ещё доступно - предлагаем
+      // повторить; если данных о версии нет, остаётся только перепроверить.
+      btnInstall.textContent = view.canInstall ? 'Повторить загрузку' : 'Проверить обновления'
+      btnInstall.disabled = view.busy
+    } else if (view.state === 'downloaded') {
+      btnInstall.textContent = 'Установить сейчас'
+      btnInstall.disabled = view.busy
+    } else if (view.state === 'available') {
+      btnInstall.textContent = 'Установить обновление'
+      btnInstall.disabled = view.busy
+    } else {
+      btnInstall.textContent = 'Проверить обновления'
+      btnInstall.disabled = view.busy
+    }
+
+    // Статусная строка
+    if (view.state === 'downloading') {
+      statusEl.textContent = 'Скачиваем обновление. Обычно это занимает пару минут.'
+    } else if (view.state === 'downloaded') {
+      statusEl.textContent = 'Обновление загружено. Нажмите «Установить сейчас» — приложение закроется, обновится и запустится автоматически.'
+    } else if (view.error) {
+      statusEl.textContent = 'Можно повторить попытку или скачать установщик вручную — данные сохранятся.'
+    } else if (view.state === 'available') {
+      statusEl.textContent = 'Перед обновлением можно почитать изменения выше.'
+    } else {
+      statusEl.textContent = ''
+    }
+  }
+
+  function applyInfo(info) {
+    if (!info || typeof info !== 'object') return
+    if (info.state) view.state = info.state
+    if (info.currentVersion) view.currentVersion = info.currentVersion
+    if (info.version) view.version = info.version
+    if (typeof info.releaseNotes === 'string') view.releaseNotes = info.releaseNotes
+    if (info.writable === true || info.writable === false || info.writable === null) view.writable = info.writable
+    if (info.installDir) view.installDir = info.installDir
+    if (info.error) view.error = info.error
+    if (info.state !== 'error') {
+      // Ошибка могла быть уже исправлена повторной проверкой.
+      if (info.state === 'available' || info.state === 'downloaded' || info.state === 'downloading') view.error = null
+    }
+    if (info.state === 'downloading') {
+      view.progress = info.progress || 0
+      view.total = info.total || 0
+      view.transferred = info.transferred || 0
+    }
+    view.canInstall = Boolean(info.canInstall)
+    view.canRetry = Boolean(info.canRetry)
+    // Если окно открыто в состоянии ошибки, но обновление ещё доступно -
+    // разрешаем повтор, это делает загрузку/установку.
+    if (view.error && view.version) view.canRetry = true
+    render()
+  }
+
+  function applyStatus(payload) {
+    if (!payload || typeof payload !== 'object') return
+    if (payload.state === 'downloading') {
+      view.state = 'downloading'
+      view.progress = payload.progress || 0
+      view.total = payload.total || 0
+      view.transferred = payload.transferred || 0
+      view.error = null
+      view.canRetry = false
+    } else if (payload.state === 'downloaded') {
+      view.state = 'downloaded'
+      if (payload.version) view.version = payload.version
+      view.error = null
+    } else if (payload.state === 'available') {
+      view.state = 'available'
+      if (payload.version) view.version = payload.version
+      if (typeof payload.releaseNotes === 'string') view.releaseNotes = payload.releaseNotes
+      view.error = null
+      view.canInstall = true
+    } else if (payload.state === 'none') {
+      view.state = 'none'
+      view.version = ''
+      view.error = null
+    } else if (payload.state === 'error') {
+      view.state = 'error'
+      view.error = payload.error || { hint: payload.message || 'Не удалось обновить приложение.', stage: payload.stage, code: payload.code }
+      if (payload.writable === true || payload.writable === false) view.writable = payload.writable
+      if (payload.installDir) view.installDir = payload.installDir
+      view.progress = 0
+    }
+    if (typeof payload.message === 'string' && payload.state === 'error' && (!view.error || !view.error.hint)) {
+      view.error = { hint: payload.message }
+    }
+    render()
+  }
+
+  ast.on('update:info', applyInfo)
+  ast.on('update:status', applyStatus)
+
+  // При открытии окна забираем актуальное состояние: окно может открыться
+  // позже событий (например, после ошибки проверки обновлений).
+  ast.invoke('update:get-status').then((status) => {
+    if (!status) return
+    view.currentVersion = status.currentVersion || ''
+    if (status.state) view.state = status.state
+    if (status.version) view.version = status.version
+    if (typeof status.releaseNotes === 'string') view.releaseNotes = status.releaseNotes
+    if (status.writable === true || status.writable === false) view.writable = status.writable
+    if (status.installDir) view.installDir = status.installDir
+    if (status.state === 'error') {
+      view.error = (status.lastError && {
+        stage: status.lastError.stage,
+        code: status.lastError.code,
+        message: status.lastError.message,
+        hint: status.lastError.hint,
+      }) || { hint: status.message || 'Не удалось проверить обновления.' }
+    }
+    render()
+  }).catch(() => { render() })
+
+  // ----- действия -----
+  async function openManualDownload() {
+    try {
+      const res = await ast.invoke('update:open-manual')
+      if (res && res.ok) {
+        statusEl.textContent = 'Открыли страницу загрузки в браузере. Скачайте установщик и запустите его — данные сохранятся.'
+      } else if (res && res.error) {
+        statusEl.textContent = res.error
+      }
+    } catch (e) {
+      statusEl.textContent = 'Не удалось открыть браузер. Откройте вручную: https://github.com/IgorLamakin/ast-email/releases/latest'
+    }
+    return false
+  }
+
+  btnManual.addEventListener('click', openManualDownload)
+  btnBannerManual.addEventListener('click', openManualDownload)
+
+  btnCopy.addEventListener('click', async () => {
+    const previous = statusEl.textContent
+    try {
+      const res = await ast.invoke('update:copy-diagnostics')
+      statusEl.textContent = res && res.ok
+        ? 'Сведения скопированы. Вставьте их в сообщение в поддержку (Ctrl+V).'
+        : ((res && res.error) || 'Не удалось скопировать сведения.')
+      // Через несколько секунд возвращаем прежний статус, чтобы окно не
+      // оставалось в «служебном» тексте навсегда.
+      setTimeout(() => { statusEl.textContent = previous }, 6000)
+    } catch (e) {
+      statusEl.textContent = 'Не удалось скопировать сведения.'
     }
   })
 
   btnInstall.addEventListener('click', async () => {
-    btnInstall.disabled = true
-    btnSkip.disabled = true
-    statusEl.textContent = 'Загрузка обновления…'
+    view.busy = true
+    render()
     try {
-      const res = await ast.invoke('update:install')
-      if (res && !res.ok) {
-        statusEl.textContent = res.error || 'Не удалось начать установку.'
-        btnInstall.disabled = false
-        btnSkip.disabled = false
+      if (view.state === 'error' && !view.canInstall) {
+        const res = await ast.invoke('update:check')
+        if (res && res.ok === false) statusEl.textContent = res.error || 'Не удалось проверить обновления.'
+      } else if (view.state === 'none') {
+        const res = await ast.invoke('update:check')
+        if (res && res.ok === false) statusEl.textContent = res.error || 'Не удалось проверить обновления.'
+      } else {
+        const res = await ast.invoke('update:install')
+        if (res && !res.ok) {
+          statusEl.textContent = res.error || 'Не удалось начать установку обновления.'
+        }
       }
     } catch (e) {
-      statusEl.textContent = 'Не удалось начать установку: ' + esc(e.message || e)
-      btnInstall.disabled = false
-      btnSkip.disabled = false
+      statusEl.textContent = 'Не удалось начать установку: ' + (e && e.message ? e.message : e)
+    } finally {
+      view.busy = false
+      render()
     }
   })
 
   btnSkip.addEventListener('click', () => {
-    ast.invoke('update:skip', currentVersionInfo ? currentVersionInfo.version : null)
+    ast.invoke('update:skip', view.version || null)
   })
-</script>
+
+  render()
+  </script>
 </body>
 </html>

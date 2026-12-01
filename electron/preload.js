@@ -17,6 +17,11 @@ const ALLOWED_INVOKE = new Set([
   'update:check',
   'update:install',
   'update:skip',
+  // Запасной путь обновления: ручная загрузка установщика и сведения для
+  // поддержки. Добавлены именно эти каналы, никаких «универсальных» вызовов.
+  'update:open-manual',
+  'update:get-diagnostics',
+  'update:copy-diagnostics',
 ])
 const ALLOWED_LISTEN = new Set(['update:status', 'update:info'])
 
@@ -45,6 +50,11 @@ contextBridge.exposeInMainWorld('astAPI', {
   updateCheck: () => ipcRenderer.invoke('update:check'),
   updateInstall: () => ipcRenderer.invoke('update:install'),
   updateSkip: (version) => ipcRenderer.invoke('update:skip', version),
+  // Ручная загрузка: ссылка фиксирована в main-процессе (в рендерер URL не
+  // передаётся), поэтому сюда ничего не пробрасываем.
+  updateOpenManual: () => ipcRenderer.invoke('update:open-manual'),
+  updateGetDiagnostics: () => ipcRenderer.invoke('update:get-diagnostics'),
+  updateCopyDiagnostics: () => ipcRenderer.invoke('update:copy-diagnostics'),
   onUpdateStatus: (cb) => safeListener('update:status', cb),
   onUpdateInfo: (cb) => safeListener('update:info', cb),
 })

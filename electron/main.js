@@ -1,6 +1,7 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu } = require('electron')
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell, clipboard } = require('electron')
 const path = require('path')
 const fs = require('fs')
+const os = require('os')
 const { spawn, execSync } = require('child_process')
 const http = require('http')
 
@@ -13,6 +14,21 @@ try {
 } catch (e) {
   console.error('[Main] electron-updater not available:', e.message)
 }
+
+// Чистая логика обновления (классификация ошибок, текст диагностики).
+// Подключаем защищённо: если файл вдруг не попал в собранный asar, приложение
+// обязано запуститься и хотя бы показать причину + ручную загрузку.
+let updateUtils = null
+try {
+  updateUtils = require('./update-utils')
+} catch (e) {
+  console.error('[Main] update-utils not available:', e && e.message ? e.message : e)
+}
+
+// Единственный разрешённый адрес для shell.openExternal. Жёстко зашит в код,
+// а не приходит из данных обновления или рендерера (безопасность).
+const MANUAL_DOWNLOAD_URL = (updateUtils && updateUtils.MANUAL_DOWNLOAD_URL) ||
+  'https://github.com/IgorLamakin/ast-email/releases/latest'
 
 const isDev = process.env.NODE_ENV === 'development'
 const userDataPath = app.getPath('userData')
@@ -62,6 +78,34 @@ let updateWindow = null
 let updateInfo = null
 let updateDownloading = false
 let updateInstallRequested = false
+// Дополнительное состояние. Раньше его не было, и после сбоя приложение
+// «забывало», на каком этапе и почему обновление не удалось.
+let updateStage = ''                 // 'check' | 'download' | 'install' | ''
+let lastUpdateError = null           // { stage, code, message, hint, stack, at }
+let updateDownloadedVersion = ''     // версия, скачанная и готовая к установке
+let updateProgress = 0
+let updateTotal = 0
+let updateTransferred = 0
+let updateBytesPerSecond = 0
+let updateStalled = false            // watchdog зафиксировал зависшую загрузку
+let updateCheckIsManual = false      // проверка запущена пользователем (не фоновая)
+let installDirWritable = null        // null = ещё не проверяли
+
+// Watchdog загрузки: если прогресса нет N минут - сообщаем причину и
+// предлагаем ручную загрузку, а не держим окно в «Загрузка...» вечно.
+const UPDATE_STALL_TIMEOUT_MS = 3 * 60 * 1000
+let downloadWatchdogTimer = null
+let downloadLastProgressAt = 0
+let activeDownloadToken = null
+
+// Маркер «запускали установку обновления». electron-updater на Windows
+// запускает NSIS с ключом /S (silent): без прав администратора (Program Files)
+// установка может завершиться молча, приложение закроется, а версия останется
+// прежней. Маркер позволяет при следующем старте это распознать и объяснить.
+const INSTALL_PENDING_MARKER = path.join(userDataPath, 'update-install-pending.json')
+// Отдельный журнал обновлений: backend.log при каждом старте перезаписывается
+// (см. startBackend), поэтому причина сбоя после перезапуска пропадала.
+const updateLogPath = path.join(userDataPath, 'update.log')
 
 function getSettings() {
   try {
@@ -376,17 +420,447 @@ function setSkippedUpdateVersion(version) {
   saveSettings(settings)
 }
 
+// ----- вспомогательные функции диагностики обновления -----
+// Всё, что нужно, чтобы ЛЮБОЙ сбой обновления заканчивался понятным текстом,
+// кнопкой ручной загрузки и сведениями, которые можно отправить в поддержку.
+
+function logUpdate(msg) {
+  const line = '[' + new Date().toISOString() + '] ' + msg
+  try {
+    // Простая ротация: журнал не должен расти бесконечно, но историю
+    // последнего сбоя терять нельзя - держим один предыдущий файл.
+    try {
+      if (fs.statSync(updateLogPath).size > 512 * 1024) {
+        fs.renameSync(updateLogPath, updateLogPath + '.old')
+      }
+    } catch (e) { /* журнала ещё нет - это нормально */ }
+    fs.appendFileSync(updateLogPath, line + '\n')
+  } catch (e) {
+    // Журнал не пишется - не повод ронять приложение.
+  }
+  logMain('[updater] ' + msg)
+}
+
+function getInstallDir() {
+  try {
+    const exe = app.getPath('exe')
+    return exe ? path.dirname(exe) : ''
+  } catch (e) {
+    return ''
+  }
+}
+
+// Проверяем РЕАЛЬНУЮ запись, а не только права: на Windows доступ к
+// C:\Program Files без администратора может выглядеть разрешённым, но запись
+// не пройдёт (или уйдёт в виртуализацию). Поэтому пробуем создать файл.
+function probeInstallDirWritable(dir) {
+  if (!dir || !fs.existsSync(dir)) return null
+  const probe = path.join(dir, '.update-write-test-' + process.pid + '-' + Date.now() + '.tmp')
+  try {
+    fs.writeFileSync(probe, 'probe', { flag: 'wx' })
+    return true
+  } catch (e) {
+    return false
+  } finally {
+    try { fs.unlinkSync(probe) } catch (e) { /* файл мог не создаться */ }
+  }
+}
+
+function ensureInstallDirProbed() {
+  if (installDirWritable === null) {
+    installDirWritable = probeInstallDirWritable(getInstallDir())
+    logUpdate('install dir writable=' + installDirWritable + ' (' + getInstallDir() + ')')
+  }
+  return installDirWritable
+}
+
+function getFreeDiskBytes(dir) {
+  try {
+    // Node 18.15+ (в Electron 31 - Node 20) умеет statfs. Если не получилось -
+    // вернём null, диагностика не должна падать из-за этого.
+    if (typeof fs.statfsSync === 'function') {
+      const stats = fs.statfsSync(dir || userDataPath)
+      const free = Number(stats.bavail) * Number(stats.bsize)
+      return Number.isFinite(free) ? free : null
+    }
+  } catch (e) { /* нет доступа к диску */ }
+  return null
+}
+
+function readAppUpdateYml() {
+  const file = process.resourcesPath ? path.join(process.resourcesPath, 'app-update.yml') : ''
+  try {
+    if (!file || !fs.existsSync(file)) return 'не найден: ' + file
+    return fs.readFileSync(file, 'utf8').trim()
+  } catch (e) {
+    return 'не удалось прочитать: ' + (e && e.message ? e.message : e)
+  }
+}
+
+function getOsDescription() {
+  try {
+    return os.type() + ' ' + os.release() + ' (' + process.arch + ')'
+  } catch (e) {
+    return process.platform
+  }
+}
+
+function classifyErrorSafe(err, stage) {
+  if (updateUtils && typeof updateUtils.classifyUpdateError === 'function') {
+    return updateUtils.classifyUpdateError(err, stage)
+  }
+  // Запасной вариант, если update-utils.js не попал в сборку: приложение всё
+  // равно должно объяснить проблему и дать ручную загрузку.
+  const message = err && err.message ? String(err.message) : String(err || 'Неизвестная ошибка обновления')
+  return {
+    stage: stage || '',
+    code: (err && err.code) || 'UNKNOWN',
+    message: message,
+    hint: 'Не удалось обновить приложение автоматически. Скачайте установщик вручную.',
+  }
+}
+
+// Единое состояние для окна обновления, личного кабинета (Profile.jsx) и
+// фоновых проверок: все смотрят на один и тот же объект.
+function buildUpdateStatusPayload() {
+  if (updateDownloading) {
+    return {
+      state: 'downloading',
+      version: updateInfo ? updateInfo.version : updateDownloadedVersion,
+      progress: updateProgress,
+      total: updateTotal,
+      transferred: updateTransferred,
+      bytesPerSecond: updateBytesPerSecond,
+      stage: 'download',
+    }
+  }
+  // Ошибка важнее «доступно обновление»: иначе после сбоя загрузки UI снова
+  // показывал бы «Установить обновление» и причина сбоя терялась бы.
+  if (lastUpdateError) {
+    return {
+      state: 'error',
+      // message показывает личный кабинет (Profile.jsx): даём понятный совет.
+      // Технические детали лежат в error.
+      message: lastUpdateError.hint,
+      version: updateInfo ? updateInfo.version : (updateDownloadedVersion || ''),
+      error: {
+        stage: lastUpdateError.stage,
+        code: lastUpdateError.code,
+        message: lastUpdateError.message,
+        hint: lastUpdateError.hint,
+      },
+      writable: installDirWritable,
+      installDir: getInstallDir(),
+      manualDownloadUrl: MANUAL_DOWNLOAD_URL,
+    }
+  }
+  if (updateDownloadedVersion) {
+    return { state: 'downloaded', version: updateDownloadedVersion, stage: 'install' }
+  }
+  if (updateInfo) {
+    return {
+      state: 'available',
+      version: updateInfo.version,
+      releaseNotes: updateInfo.releaseNotes || '',
+      writable: installDirWritable,
+      installDir: getInstallDir(),
+    }
+  }
+  return { state: 'none', version: app.getVersion() }
+}
+
+function buildUpdateWindowPayload() {
+  const status = buildUpdateStatusPayload()
+  return {
+    ...status,
+    currentVersion: app.getVersion(),
+    stage: updateStage,
+    releaseName: updateInfo ? (updateInfo.releaseName || 'v' + updateInfo.version) : '',
+    releaseNotes: updateInfo ? (updateInfo.releaseNotes || '') : '',
+    downloading: updateDownloading,
+    progress: updateProgress,
+    total: updateTotal,
+    stalled: updateStalled,
+    error: lastUpdateError ? {
+      stage: lastUpdateError.stage,
+      code: lastUpdateError.code,
+      message: lastUpdateError.message,
+      hint: lastUpdateError.hint,
+      stack: lastUpdateError.stack ? String(lastUpdateError.stack).slice(0, 4000) : '',
+    } : null,
+    writable: installDirWritable,
+    installDir: getInstallDir(),
+    manualDownloadUrl: MANUAL_DOWNLOAD_URL,
+    canInstall: Boolean(updateInfo) || Boolean(updateDownloadedVersion),
+    canRetry: Boolean(updateInfo),
+  }
+}
+
+function sendUpdateWindowState() {
+  if (!updateWindow || updateWindow.isDestroyed()) return
+  try {
+    updateWindow.webContents.send('update:info', buildUpdateWindowPayload())
+  } catch (e) {
+    // окно могло закрыться в этот самый момент
+  }
+}
+
+// Записывает ошибку обновления: в журнал (со stack), в состояние для UI и
+// при необходимости открывает окно с объяснением и ручной загрузкой.
+function recordUpdateError(stage, err, options) {
+  const opts = options || {}
+  const classified = classifyErrorSafe(err, stage)
+  const at = Date.now()
+  const stack = err && err.stack ? String(err.stack) : ''
+  // electron-updater на одну и ту же ошибку присылает и событие 'error', и
+  // reject промиса. Без схлопывания пользователь увидел бы два сообщения, а
+  // окно могло открыться повторно.
+  if (lastUpdateError && lastUpdateError.stage === classified.stage &&
+      lastUpdateError.message === classified.message && at - lastUpdateError.at < 2000) {
+    if (opts.showWindow) createUpdateWindow()
+    return lastUpdateError
+  }
+  lastUpdateError = {
+    stage: classified.stage || '',
+    code: classified.code || 'UNKNOWN',
+    message: classified.message,
+    hint: opts.hintOverride || classified.hint,
+    stack: stack,
+    at: at,
+  }
+  updateStage = lastUpdateError.stage
+  logUpdate('FAILED stage=' + (lastUpdateError.stage || '-') + ' code=' + lastUpdateError.code + ' message=' + lastUpdateError.message)
+  if (stack) logUpdate('stack:\n' + stack)
+  broadcastToRenderers('update:status', buildUpdateStatusPayload())
+  if (opts.showWindow) createUpdateWindow()
+  else sendUpdateWindowState()
+  return lastUpdateError
+}
+
+function clearUpdateError() {
+  if (!lastUpdateError) return
+  lastUpdateError = null
+  if (!updateInfo && !updateDownloading && !updateDownloadedVersion) updateStage = ''
+  logUpdate('last update error cleared')
+}
+
+// ----- маркер неудачной установки -----
+// Если установка обновления не применилась (нет прав на Program Files, окно
+// UAC закрыли, антивирус заблокировал установщик), после перезапуска
+// пользователь снова видит старую версию без объяснений. Маркер это исправляет.
+
+function writePendingInstallMarker(targetVersion) {
+  try {
+    fs.writeFileSync(INSTALL_PENDING_MARKER, JSON.stringify({
+      fromVersion: app.getVersion(),
+      targetVersion: targetVersion || '',
+      at: new Date().toISOString(),
+      installDir: getInstallDir(),
+      writable: installDirWritable,
+    }, null, 2))
+  } catch (e) {
+    logUpdate('cannot write install marker: ' + (e && e.message ? e.message : e))
+  }
+}
+
+function readPendingInstallMarker() {
+  try {
+    if (!fs.existsSync(INSTALL_PENDING_MARKER)) return null
+    const raw = fs.readFileSync(INSTALL_PENDING_MARKER, 'utf8')
+    const data = JSON.parse(raw)
+    return data && typeof data === 'object' ? data : null
+  } catch (e) {
+    return null
+  }
+}
+
+function clearPendingInstallMarker() {
+  try {
+    if (fs.existsSync(INSTALL_PENDING_MARKER)) fs.unlinkSync(INSTALL_PENDING_MARKER)
+  } catch (e) { /* маркер не критичен */ }
+}
+
+function maybeShowPendingInstallFailure() {
+  const pending = readPendingInstallMarker()
+  if (!pending) return
+  clearPendingInstallMarker()
+  // Версия изменилась - установка применилась (или пользователь переустановил
+  // вручную). Просто убираем маркер, ничего не показываем.
+  if (!pending.fromVersion || app.getVersion() !== pending.fromVersion) {
+    logUpdate('previous update install applied: ' + pending.fromVersion + ' -> ' + app.getVersion())
+    return
+  }
+  logUpdate('update install was not applied: still v' + app.getVersion() + ', target v' + (pending.targetVersion || '?'))
+  const hint = pending.writable === false
+    ? 'Автоматическая установка не завершилась: приложению не хватило прав на запись в папку установки (обычно C:\\Program Files). Скачайте установщик вручную и запустите его от имени администратора — шаблоны, контакты и история сохранятся.'
+    : 'Автоматическая установка не завершилась (возможно, окно UAC закрыли или установщик заблокировал антивирус). Скачайте установщик вручную — шаблоны, контакты и история сохранятся.'
+  const installError = new Error('Update install was not applied')
+  installError.code = 'ERR_UPDATER_INSTALL_NOT_APPLIED'
+  recordUpdateError('install', installError, { showWindow: true, hintOverride: hint })
+}
+
+// ----- watchdog зависшей загрузки -----
+// electron-updater сам не ограничивает время загрузки: если сеть/антивирус
+// «подвесили» соединение, downloadUpdate не завершается никогда, окно висит
+// на «Загрузка...», а кнопки заблокированы. Поэтому следим за прогрессом.
+
+function createCancellationToken() {
+  try {
+    const updaterPath = require.resolve('electron-updater')
+    // У electron-updater может быть своя (вложенная) версия
+    // builder-util-runtime. Берём CancellationToken именно из неё, иначе
+    // классы не совпадут и отмена не сработает.
+    const runtimePath = require.resolve('builder-util-runtime', { paths: [path.dirname(updaterPath)] })
+    const runtime = require(runtimePath)
+    if (runtime && typeof runtime.CancellationToken === 'function') {
+      return new runtime.CancellationToken()
+    }
+  } catch (e) {
+    logUpdate('CancellationToken is not available: ' + (e && e.message ? e.message : e))
+  }
+  return null
+}
+
+function isCancellationError(err) {
+  if (!err) return false
+  if (err.name === 'CancellationError') return true
+  if (typeof err.code === 'string' && /CANCEL/i.test(err.code)) return true
+  return /cancel/i.test(String(err.message || ''))
+}
+
+function stopDownloadWatchdog() {
+  if (downloadWatchdogTimer) {
+    clearInterval(downloadWatchdogTimer)
+    downloadWatchdogTimer = null
+  }
+}
+
+function cancelActiveDownload() {
+  if (!activeDownloadToken) {
+    logUpdate('cannot cancel stalled download: no cancellation token')
+    return
+  }
+  try {
+    activeDownloadToken.cancel()
+    logUpdate('stalled download cancelled')
+  } catch (e) {
+    logUpdate('cancel failed: ' + (e && e.message ? e.message : e))
+  }
+}
+
+function startDownloadWatchdog() {
+  stopDownloadWatchdog()
+  downloadLastProgressAt = Date.now()
+  updateStalled = false
+  downloadWatchdogTimer = setInterval(() => {
+    if (!updateDownloading) {
+      stopDownloadWatchdog()
+      return
+    }
+    const idleMs = Date.now() - downloadLastProgressAt
+    if (idleMs < UPDATE_STALL_TIMEOUT_MS) return
+    stopDownloadWatchdog()
+    updateStalled = true
+    logUpdate('download stalled: no progress for ' + Math.round(idleMs / 1000) + ' s')
+    // Снимаем флаг загрузки ДО записи ошибки: иначе состояние для UI останется
+    // «Загрузка…» и человек не увидит причину.
+    updateDownloading = false
+    updateInstallRequested = false
+    const stallError = new Error('Download stalled: no progress for ' + Math.round(idleMs / 1000) + ' s')
+    stallError.code = 'ERR_UPDATER_DOWNLOAD_STALLED'
+    recordUpdateError('download', stallError, { showWindow: true })
+    // Отменяем загрузку, чтобы окно не висело в «Загрузка...» и чтобы
+    // «Повторить» начинало попытку заново (downloadUpdate сбрасывает свой
+    // downloadPromise в finally).
+    cancelActiveDownload()
+  }, 15000)
+  if (downloadWatchdogTimer && typeof downloadWatchdogTimer.unref === 'function') {
+    downloadWatchdogTimer.unref()
+  }
+}
+
+// Запускает скачанный установщик. Отдельная функция, потому что её вызывают
+// и по кнопке после скачивания, и из события update-downloaded.
+function applyDownloadedUpdate() {
+  if (!autoUpdater) {
+    return { ok: false, error: 'Автообновление недоступно. Скачайте установщик вручную.', canManual: true }
+  }
+  if (!updateDownloadedVersion) {
+    return { ok: false, error: 'Обновление ещё не загружено.', canManual: true }
+  }
+  updateStage = 'install'
+  // electron-updater на Windows запускает NSIS с ключом /S (silent). Если папка
+  // установки недоступна на запись (Program Files), silent-установка может
+  // завершиться молча. Пишем маркер, чтобы при следующем запуске показать
+  // причину и ручную загрузку.
+  writePendingInstallMarker(updateDownloadedVersion)
+  // Без прав на запись silent-режим почти наверняка не сработает, поэтому
+  // запускаем обычный установщик: он сам запросит UAC и покажет прогресс.
+  const silent = installDirWritable !== false
+  logUpdate('quitAndInstall v' + updateDownloadedVersion + ' (silent=' + silent + ', installDir=' + getInstallDir() + ', writable=' + installDirWritable + ')')
+  stopBackend()
+  try {
+    autoUpdater.quitAndInstall(silent, true)
+    return { ok: true }
+  } catch (e) {
+    clearPendingInstallMarker()
+    const recorded = recordUpdateError('install', e, { showWindow: true })
+    return { ok: false, error: recorded.hint, canManual: true, canRetry: true }
+  }
+}
+
+function buildUpdateDiagnostics() {
+  ensureInstallDirProbed()
+  const installDir = getInstallDir()
+  const errorInput = lastUpdateError ? {
+    stage: lastUpdateError.stage,
+    code: lastUpdateError.code,
+    message: lastUpdateError.message,
+    hint: lastUpdateError.hint,
+    stack: lastUpdateError.stack,
+  } : null
+  if (updateUtils && typeof updateUtils.buildDiagnostics === 'function') {
+    return updateUtils.buildDiagnostics({
+      currentVersion: app.getVersion(),
+      installDir: installDir,
+      writable: installDirWritable,
+      errorStage: lastUpdateError ? lastUpdateError.stage : '',
+      error: errorInput,
+      platform: process.platform,
+      osVersion: getOsDescription(),
+      releaseChannel: 'latest',
+      freeDiskBytes: getFreeDiskBytes(installDir || userDataPath),
+      appUpdateYml: readAppUpdateYml(),
+      now: new Date(),
+    })
+  }
+  return {
+    generatedAt: new Date().toISOString(),
+    currentVersion: app.getVersion(),
+    installDir: installDir,
+    writable: installDirWritable,
+    error: errorInput,
+    appUpdateYml: readAppUpdateYml(),
+  }
+}
+
 function createUpdateWindow() {
-  if (!updateInfo) return null
   if (updateWindow && !updateWindow.isDestroyed()) {
-    try { updateWindow.focus() } catch (e) { /* ignore */ }
+    try {
+      if (updateWindow.isMinimized && updateWindow.isMinimized()) updateWindow.restore()
+      updateWindow.show()
+      updateWindow.focus()
+    } catch (e) { /* ignore */ }
+    // Окно могло быть открыто в состоянии ошибки - всегда отдаём актуальное
+    // состояние, иначе в нём останется устаревший текст.
+    sendUpdateWindowState()
     return updateWindow
   }
   updateWindow = new BrowserWindow({
-    width: 560,
-    height: 640,
-    minWidth: 520,
-    minHeight: 560,
+    width: 620,
+    height: 780,
+    minWidth: 560,
+    minHeight: 640,
     resizable: true,
     minimizable: false,
     maximizable: false,
@@ -405,13 +879,7 @@ function createUpdateWindow() {
   updateWindow.loadFile(path.join(__dirname, 'update.html'))
 
   updateWindow.webContents.once('did-finish-load', () => {
-    updateWindow.webContents.send('update:info', {
-      currentVersion: app.getVersion(),
-      version: updateInfo.version,
-      releaseName: updateInfo.releaseName || 'v' + updateInfo.version,
-      releaseNotes: updateInfo.releaseNotes || '',
-      downloading: updateDownloading,
-    })
+    sendUpdateWindowState()
   })
 
   updateWindow.on('closed', () => {
@@ -421,12 +889,23 @@ function createUpdateWindow() {
   return updateWindow
 }
 
-function checkForUpdates(manual) {
+// Проверка обновлений. Раньше вызов autoUpdater.checkForUpdates() не ждал
+// промис: ошибка проверки давала unhandled rejection, а в UI не попадала
+// вовсе (окно обновления открывалось только по событию update-available).
+async function checkForUpdates(manual) {
   if (isDev || !autoUpdater) {
-    logMain('Auto-update: skipped (dev mode or electron-updater not installed)')
-    return
+    const reason = isDev ? 'dev mode' : 'electron-updater not installed'
+    logUpdate('check skipped (' + reason + ')')
+    if (manual) {
+      const unavailableError = new Error('Auto-updater is not available')
+      unavailableError.code = 'ERR_UPDATER_UNAVAILABLE'
+      recordUpdateError('check', unavailableError, { showWindow: true })
+    }
+    return { ok: false, reason: reason }
   }
-  logMain('Auto-update: checking for updates...')
+  updateCheckIsManual = Boolean(manual)
+  updateStage = 'check'
+  logUpdate('checking for updates... (manual=' + Boolean(manual) + ')')
   try {
     // Сами решаем, когда качать (иначе electron-updater загрузил бы обновление
     // сразу без спроса) - скачивание начинается только после нажатия «Установить».
@@ -434,31 +913,91 @@ function checkForUpdates(manual) {
     // Если пользователь вышел из приложения с уже скачанным обновлением -
     // доводим установку до конца при выходе.
     autoUpdater.autoInstallOnAppQuit = true
-    autoUpdater.logger = {
-      info: (m) => logMain('[updater] ' + m),
-      warn: (m) => logMain('[updater] ' + m),
-      error: (m) => logMain('[updater] ' + m),
-      debug: () => {},
+    if (!autoUpdater.logger || !autoUpdater.logger.__astLogger) {
+      autoUpdater.logger = {
+        __astLogger: true,
+        info: (m) => logUpdate('INFO ' + m),
+        warn: (m) => logUpdate('WARN ' + m),
+        // Полный stack ошибки electron-updater отдаёт вторым аргументом
+        // события 'error', а в логгер попадает только строка - stack пишет
+        // recordUpdateError.
+        error: (m) => logUpdate('ERROR ' + m),
+        debug: (m) => logUpdate('DEBUG ' + m),
+      }
     }
-    autoUpdater.checkForUpdates()
+    const result = await autoUpdater.checkForUpdates()
+    if (!result) logUpdate('check returned no result (updater inactive)')
+    if (!updateInfo && !lastUpdateError) updateStage = ''
+    return { ok: true, checked: Boolean(result) }
   } catch (e) {
-    logMain('Auto-update: check error: ' + e.message)
+    // Промис и событие 'error' приходят одновременно - recordUpdateError
+    // схлопывает дубликат и не показывает пользователю два текста.
+    const recorded = recordUpdateError('check', e, { showWindow: Boolean(manual) })
+    return { ok: false, error: recorded.hint }
+  } finally {
+    updateCheckIsManual = false
   }
 }
 
+// Скачивание обновления с watchdog и понятной ошибкой на любом сбое.
 async function installUpdate() {
-  if (!autoUpdater || !updateInfo) return { ok: false, error: 'Нет доступных обновлений.' }
+  if (!autoUpdater) {
+    const unavailableError = new Error('Auto-updater is not available')
+    unavailableError.code = 'ERR_UPDATER_UNAVAILABLE'
+    const recorded = recordUpdateError('check', unavailableError, { showWindow: false })
+    return { ok: false, error: recorded.hint, canManual: true }
+  }
+  // Установщик уже скачан (например, приложение перезапускали) - не качаем
+  // 135 МБ заново, а сразу применяем.
+  if (updateDownloadedVersion) return applyDownloadedUpdate()
+  if (!updateInfo) {
+    // Раньше здесь возвращалось «Нет доступных обновлений» даже если проверка
+    // просто не выполнялась. Теперь сначала проверяем сами.
+    logUpdate('install requested without updateInfo - checking first')
+    await checkForUpdates(true)
+    if (!updateInfo) {
+      const message = lastUpdateError
+        ? lastUpdateError.hint
+        : 'Обновление не найдено. Нажмите «Проверить обновления» ещё раз.'
+      return { ok: false, error: message, canManual: true, canRetry: true }
+    }
+  }
   updateInstallRequested = true
   updateDownloading = true
-  broadcastToRenderers('update:status', { state: 'downloading', version: updateInfo.version, progress: 0 })
+  updateStalled = false
+  updateProgress = 0
+  updateTotal = 0
+  updateTransferred = 0
+  updateBytesPerSecond = 0
+  updateStage = 'download'
+  clearUpdateError()
+  logUpdate('start download v' + updateInfo.version + ' (installDir=' + getInstallDir() + ', writable=' + installDirWritable + ')')
+  broadcastToRenderers('update:status', buildUpdateStatusPayload())
+  sendUpdateWindowState()
+  startDownloadWatchdog()
+  activeDownloadToken = createCancellationToken()
   try {
-    await autoUpdater.downloadUpdate()
+    if (activeDownloadToken) await autoUpdater.downloadUpdate(activeDownloadToken)
+    else await autoUpdater.downloadUpdate()
     return { ok: true }
   } catch (e) {
+    stopDownloadWatchdog()
     updateDownloading = false
     updateInstallRequested = false
-    logMain('Auto-update: download failed: ' + (e && e.message ? e.message : e))
-    return { ok: false, error: 'Не удалось загрузить обновление. Проверьте интернет и попробуйте ещё раз.' }
+    if (updateStalled) {
+      // Причину уже записал watchdog («нет прогресса»), дублировать не нужно.
+      return {
+        ok: false,
+        error: lastUpdateError ? lastUpdateError.hint : 'Загрузка обновления прервалась.',
+        canManual: true,
+        canRetry: true,
+      }
+    }
+    if (isCancellationError(e)) logUpdate('download cancelled: ' + (e && e.message ? e.message : e))
+    const recorded = recordUpdateError('download', e, { showWindow: true })
+    return { ok: false, error: recorded.hint, canManual: true, canRetry: true }
+  } finally {
+    activeDownloadToken = null
   }
 }
 
@@ -466,73 +1005,103 @@ async function installUpdate() {
 if (autoUpdater) {
   autoUpdater.on('update-available', (info) => {
     updateInfo = { ...info, releaseNotes: info.releaseNotes || '' }
-    logMain('Auto-update: update available v' + info.version)
-    broadcastToRenderers('update:status', {
-      state: 'available',
-      version: info.version,
-      releaseNotes: updateInfo.releaseNotes,
-    })
+    updateDownloadedVersion = ''
+    updateStalled = false
+    updateStage = ''
+    clearUpdateError()
+    logUpdate('update available v' + info.version)
+    broadcastToRenderers('update:status', buildUpdateStatusPayload())
 
     // Окно с «Установить/Пропустить» при старте показываем только если НЕ была
     // пропущена именно эта версия (пропущенную всегда можно поставить из
     // личного кабинета - там кнопка остаётся).
     if (getSkippedUpdateVersion() === info.version) {
-      logMain('Auto-update: v' + info.version + ' was skipped by user - no start dialog')
+      logUpdate('v' + info.version + ' was skipped by user - no start dialog')
+      sendUpdateWindowState()
       return
     }
     createUpdateWindow()
   })
 
   autoUpdater.on('update-not-available', () => {
-    logMain('Auto-update: nothing new')
-    broadcastToRenderers('update:status', { state: 'none', version: app.getVersion() })
+    updateInfo = null
+    updateDownloadedVersion = ''
+    updateStage = ''
+    clearUpdateError()
+    logUpdate('nothing new (current v' + app.getVersion() + ')')
+    broadcastToRenderers('update:status', buildUpdateStatusPayload())
+    sendUpdateWindowState()
   })
 
   autoUpdater.on('download-progress', (p) => {
-    broadcastToRenderers('update:status', {
-      state: 'downloading',
-      version: updateInfo ? updateInfo.version : '',
-      progress: p.total > 0 ? Math.round((p.transferred / p.total) * 100) : 0,
-      transferred: p.transferred,
-      total: p.total,
-      bytesPerSecond: p.bytesPerSecond,
-    })
+    // Отмечаем время прогресса для watchdog: пока данные идут - загрузка жива.
+    downloadLastProgressAt = Date.now()
+    const total = p && p.total > 0 ? p.total : 0
+    updateTotal = total
+    updateTransferred = p && p.transferred ? p.transferred : 0
+    updateBytesPerSecond = p && p.bytesPerSecond ? p.bytesPerSecond : 0
+    updateProgress = total > 0 ? Math.round((updateTransferred / total) * 100) : 0
+    broadcastToRenderers('update:status', buildUpdateStatusPayload())
   })
 
   autoUpdater.on('update-downloaded', (info) => {
-    logMain('Auto-update: downloaded v' + info.version)
-    broadcastToRenderers('update:status', { state: 'downloaded', version: info.version })
+    updateDownloading = false
+    updateStalled = false
+    updateProgress = 100
+    updateDownloadedVersion = (info && info.version) || (updateInfo && updateInfo.version) || ''
+    stopDownloadWatchdog()
+    logUpdate('downloaded v' + updateDownloadedVersion)
+    broadcastToRenderers('update:status', buildUpdateStatusPayload())
+    sendUpdateWindowState()
     if (updateInstallRequested) {
-      logMain('Auto-update: quitting & installing...')
-      stopBackend()
-      try {
-        autoUpdater.quitAndInstall(true, true)
-      } catch (e) {
-        logMain('Auto-update: quitAndInstall error: ' + (e && e.message ? e.message : e))
-      }
+      updateInstallRequested = false
+      applyDownloadedUpdate()
     }
   })
 
-  autoUpdater.on('error', (err) => {
-    logMain('Auto-update: error: ' + ((err && err.message) || err))
-    broadcastToRenderers('update:status', { state: 'error', message: String((err && err.message) || err) })
+  autoUpdater.on('error', (err, context) => {
+    // electron-updater вторым аргументом отдаёт контекст с полным stack -
+    // пишем его в журнал, чтобы сбой можно было разобрать.
+    if (context) logUpdate('electron-updater context: ' + String(context).split('\n')[0])
+    // Этап определяем по нашему состоянию: идёт загрузка, запущена установка,
+    // иначе это проверка обновлений.
+    const stage = updateDownloading
+      ? 'download'
+      : ((updateInstallRequested || updateDownloadedVersion) ? 'install' : 'check')
+    if (stage === 'download') {
+      // Останавливаем загрузку ДО записи ошибки: иначе buildUpdateStatusPayload
+      // увидит updateDownloading=true и покажет «Загрузка…» вместо причины.
+      stopDownloadWatchdog()
+      updateDownloading = false
+      updateInstallRequested = false
+    }
+    recordUpdateError(stage, err, { showWindow: stage !== 'check' || updateCheckIsManual })
   })
 }
 
 // ----- IPC для фронтенда (личный кабинет -> проверить/установить) -----
 ipcMain.handle('update:get-status', () => {
+  ensureInstallDirProbed()
+  const payload = buildUpdateStatusPayload()
   return {
+    ...payload,
     supported: Boolean(autoUpdater) && !isDev,
     currentVersion: app.getVersion(),
-    state: updateInfo ? (updateDownloading ? 'downloading' : 'available') : 'none',
-    version: updateInfo ? updateInfo.version : null,
-    releaseNotes: updateInfo ? updateInfo.releaseNotes : '',
+    stage: updateStage,
+    installDir: getInstallDir(),
+    writable: installDirWritable,
+    manualDownloadUrl: MANUAL_DOWNLOAD_URL,
+    lastError: lastUpdateError ? {
+      stage: lastUpdateError.stage,
+      code: lastUpdateError.code,
+      message: lastUpdateError.message,
+      hint: lastUpdateError.hint,
+    } : null,
   }
 })
 
-ipcMain.handle('update:check', () => {
-  checkForUpdates(true)
-  return true
+ipcMain.handle('update:check', async () => {
+  return await checkForUpdates(true)
 })
 
 ipcMain.handle('update:install', async () => {
@@ -540,9 +1109,55 @@ ipcMain.handle('update:install', async () => {
 })
 
 ipcMain.handle('update:skip', (event, version) => {
-  if (version) setSkippedUpdateVersion(version)
+  // version приходит из рендерера: принимаем только похожее на версию, чтобы
+  // нельзя было записать в settings произвольную строку.
+  if (updateUtils && typeof updateUtils.isValidVersion === 'function' && updateUtils.isValidVersion(version)) {
+    setSkippedUpdateVersion(version)
+  } else if (version) {
+    logUpdate('skip requested with invalid version - ignored: ' + String(version).slice(0, 40))
+  }
   if (updateWindow && !updateWindow.isDestroyed()) updateWindow.close()
   return true
+})
+
+// Ручная загрузка установщика. URL строго фиксированный (MANUAL_DOWNLOAD_URL):
+// из рендерера нельзя передать произвольную ссылку, поэтому openExternal не
+// может быть использован как «открыть что угодно».
+ipcMain.handle('update:open-manual', async () => {
+  try {
+    await shell.openExternal(MANUAL_DOWNLOAD_URL)
+    logUpdate('manual download page opened: ' + MANUAL_DOWNLOAD_URL)
+    return { ok: true, url: MANUAL_DOWNLOAD_URL }
+  } catch (e) {
+    logUpdate('openExternal failed: ' + (e && e.message ? e.message : e))
+    return { ok: false, error: 'Не удалось открыть браузер. Откройте вручную: ' + MANUAL_DOWNLOAD_URL }
+  }
+})
+
+// Сведения для поддержки: версия, путь установки, права на запись, место на
+// диске, ОС, этап/код/текст последней ошибки и app-update.yml.
+ipcMain.handle('update:get-diagnostics', () => {
+  try {
+    return buildUpdateDiagnostics()
+  } catch (e) {
+    logUpdate('build diagnostics failed: ' + (e && e.message ? e.message : e))
+    return { currentVersion: app.getVersion(), installDir: getInstallDir(), error: 'diagnostics failed' }
+  }
+})
+
+ipcMain.handle('update:copy-diagnostics', () => {
+  try {
+    const diagnostics = buildUpdateDiagnostics()
+    const text = updateUtils && typeof updateUtils.formatDiagnosticsText === 'function'
+      ? updateUtils.formatDiagnosticsText(diagnostics)
+      : JSON.stringify(diagnostics, null, 2)
+    clipboard.writeText(text)
+    logUpdate('diagnostics copied to clipboard')
+    return { ok: true, text: text }
+  } catch (e) {
+    logUpdate('copy diagnostics failed: ' + (e && e.message ? e.message : e))
+    return { ok: false, error: 'Не удалось скопировать сведения. Попробуйте ещё раз.' }
+  }
 })
 
 function createWizardWindow() {
@@ -653,6 +1268,11 @@ app.whenReady().then(async () => {
   Menu.setApplicationMenu(null)
   refreshIconCacheOnce()
 
+  // Заранее (до скачивания) выясняем, можно ли писать в папку установки.
+  // Если приложение стоит в Program Files, прав может не хватить - тогда в UI
+  // сразу показываем баннер и кнопку ручной загрузки, не дожидаясь сбоя.
+  ensureInstallDirProbed()
+
   showSplash()
   const settings = getSettings()
   logMain(`whenReady: settings = ${JSON.stringify(redactSettings(settings))}`)
@@ -694,6 +1314,10 @@ app.whenReady().then(async () => {
     if (ready) {
       logMain('Backend is ready. Opening MAIN window.')
       createMainWindow()
+      // Если в прошлый раз установка обновления не применилась (например, не
+      // хватило прав на Program Files), покажем причину и кнопку ручной
+      // загрузки. Через задержку - чтобы окно успело открыться.
+      setTimeout(() => maybeShowPendingInstallFailure(), 1500)
       // Проверяем наличие обновлений в фоне (после открытия окна) - приложение
       // спокойно откроется, а если найдена новая версия - покажется диалог с
       // описанием изменений и кнопками «Установить / Пропустить».
@@ -737,4 +1361,11 @@ app.on('activate', () => {
 
 app.on('before-quit', () => {
   stopBackend()
+  // autoInstallOnAppQuit=true: electron-updater попробует молча доустановить
+  // скачанное обновление при выходе. Ставим маркер, чтобы при следующем
+  // запуске понять, применилось ли оно, и не оставить пользователя без
+  // объяснения, если установка не удалась.
+  if (updateDownloadedVersion && !updateInstallRequested) {
+    writePendingInstallMarker(updateDownloadedVersion)
+  }
 })

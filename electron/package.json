@@ -1,11 +1,12 @@
 {
   "name": "ast-email-templates",
-  "version": "2.7.1",
+  "version": "2.7.2",
   "description": "АСТ Email Templates Desktop App",
   "author": "Igor Lamakin <308790231+IgorLamakin@users.noreply.github.com>",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
+    "test": "node --test",
     "build": "electron-builder",
     "build:win": "electron-builder --win",
     "publish": "electron-builder --win --publish always"
@@ -24,6 +25,7 @@
       "wizard.html",
       "splash.html",
       "update.html",
+      "update-utils.js",
       "RELEASE_NOTES.md",
       "preload.js",
       "icon.png",
