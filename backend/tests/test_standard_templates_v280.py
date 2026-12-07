@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-"""Тесты 7 стандартных шаблонов версии 2.8.0.
+"""Тесты 8 стандартных шаблонов (версии 2.8.0 и новогодний 2.9.0).
 
 Проверяем интеграцию согласованных HTML-макетов:
-- в БД после seed ровно 7 стандартных шаблонов (6 прежних seed_key + новый
-  design_institutes), дублей нет;
+- в БД после seed ровно 8 стандартных шаблонов (7 прежних seed_key + новый
+  new_year), дублей нет;
 - содержимое БД совпадает с файлами backend/email_templates/*.html;
 - 7-й шаблон существует, называется «АСТ — Партнёр для проектных институтов»
   и использует только плейсхолдеры из белого списка (SSTI-защита не ломается);
-- preview для КАЖДОГО из 7 шаблонов рендерится без ошибок и подставляет данные;
+- 8-й шаблон - новогоднее поздравление «АСТ — С Новым 2027 годом»;
+- preview для КАЖДОГО из 8 шаблонов рендерится без ошибок и подставляет данные;
 - повторный seed идемпотентен, а разовый ресинк после смены версии обновляет
   те же строки, не создавая дубликатов (важно для баз пользователей 2.7.x).
 
@@ -45,6 +46,11 @@ EXPECTED = {
         "template_7_design_institutes.html",
         42468,
         "АСТ — Партнёр для проектных институтов",
+    ),
+    "new_year": (
+        "template_8_new_year.html",
+        13744,
+        "АСТ — С Новым 2027 годом",
     ),
 }
 NEW_SEED_KEY = "design_institutes"
@@ -101,9 +107,9 @@ def _admin_profile(client, headers):
     return response.json()
 
 
-def test_seed_creates_seven_standard_templates(client, admin_headers):
+def test_seed_creates_eight_standard_templates(client, admin_headers):
     seeded = _seeded_templates()
-    assert len(seeded) == 7, [(t.seed_key, t.title) for t in seeded]
+    assert len(seeded) == 8, [(t.seed_key, t.title) for t in seeded]
     assert {t.seed_key for t in seeded} == set(EXPECTED), "seed_key стандартных шаблонов изменились"
 
     # Один и тот же seed_key не должен встречаться дважды (нет дублей).
@@ -114,7 +120,7 @@ def test_seed_creates_seven_standard_templates(client, admin_headers):
     # Названия 5 «нетронутых» шаблонов + нового совпадают с согласованными.
     # general/supplies в полном прогоне могут быть переименованы/сняты с публикации
     # предыдущим регрессионным тестом - для них проверяем только наличие.
-    for key in ("cabinets", "engineering", "cases", "presentation", NEW_SEED_KEY):
+    for key in ("cabinets", "engineering", "cases", "presentation", NEW_SEED_KEY, "new_year"):
         assert by_key[key].title == EXPECTED[key][2], (key, by_key[key].title)
     assert by_key["general"].title
     assert by_key["supplies"].title
@@ -122,7 +128,7 @@ def test_seed_creates_seven_standard_templates(client, admin_headers):
     assert by_key[NEW_SEED_KEY].status == models.TemplateStatus.PUBLISHED
 
 
-def test_all_seven_template_files_exist_and_match_db():
+def test_all_eight_template_files_exist_and_match_db():
     seeded = _seeded_templates()
     by_key = {t.seed_key: t for t in seeded}
     for key, (filename, expected_size, _title) in EXPECTED.items():
@@ -158,7 +164,7 @@ def test_new_design_institutes_template_content():
 def test_preview_renders_for_every_standard_template(client, admin_headers):
     me = _admin_profile(client, admin_headers)
     seeded = _seeded_templates()
-    assert len(seeded) == 7
+    assert len(seeded) == 8
     preview_context = {
         "greeting": "Уважаемый Иван Иванович!",
         "sender_email": "sender@ast-qa.ru",
@@ -237,7 +243,7 @@ def test_old_seed_version_resyncs_without_duplicates(client, admin_headers):
     main.auto_seed_templates()
 
     seeded = _seeded_templates()
-    assert len(seeded) == 7, "ресинк не должен создавать дубликаты"
+    assert len(seeded) == 8, "ресинк не должен создавать дубликаты"
     by_key = {t.seed_key: t for t in seeded}
     # Обновились те же строки (id сохранён), контент синхронизирован с файлом.
     assert by_key["general"].id == general_id_before
@@ -274,4 +280,4 @@ def test_seventh_template_created_on_old_database(client, admin_headers):
     assert template.title == EXPECTED[NEW_SEED_KEY][2]
     assert template.status == models.TemplateStatus.PUBLISHED
     assert template.html_content == _file_text(EXPECTED[NEW_SEED_KEY][0])
-    assert len(_seeded_templates()) == 7
+    assert len(_seeded_templates()) == 8

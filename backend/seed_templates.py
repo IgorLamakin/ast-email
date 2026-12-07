@@ -22,6 +22,7 @@ def seed():
             ("АСТ — Производство и сборка шкафов", "template_3_cabinets.html"),
             ("АСТ — Инжиниринг и разработка ПО", "template_4_engineering.html"),
             ("АСТ — Реализованные проекты", "template_5_cases.html"),
+            ("АСТ — С Новым 2027 годом", "template_8_new_year.html"),
         ]
 
         added_any = False

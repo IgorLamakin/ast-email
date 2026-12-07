@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<!-- Шаблон «АСТ — С Новым 2027 годом» (template_8_new_year.html).
+     Вёрстка: только таблицы и inline-стили; flex/grid/float/position не используются.
+     Адаптивность: @media (max-width:620px) + классы .container/.px/.stack/.btn.
+     Палитра АСТ: графит #2E363F/#33373B, зелёный #4C7A36/#7DA661, светлый #E9ECEF,
+     праздничные акценты: светлая зелень #9CCF7A и тёплое золото #C9A961.
+     Изображения: только опубликованный ассет v2.5.3 (GitHub raw).
+     Плейсхолдеры: только из белого списка SAFE_PLACEHOLDERS (greeting, sender_email,
+     recipient_email, full_name, position, company, address, phone, website). -->
+<html lang="ru" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="format-detection" content="telephone=no,address=no,email=no,date=no">
+<title>С Новым 2027 годом!</title>
+<style>
+  body, table, td, a { -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
+  table, td { mso-table-lspace:0pt; mso-table-rspace:0pt; }
+  img { -ms-interpolation-mode:bicubic; border:0; outline:none; text-decoration:none; }
+  a { color:#4C7A36; }
+  .container { width:100% !important; max-width:600px !important; }
+  .container-narrow { width:100% !important; max-width:480px !important; }
+
+  @media only screen and (max-width:620px) {
+    .container, .container-narrow { width:100% !important; max-width:100% !important; border-radius:0 !important; }
+    .px { padding-left:18px !important; padding-right:18px !important; }
+    .postcard-pad { padding:26px 16px 22px !important; }
+    .stack { display:block !important; width:100% !important; max-width:100% !important; box-sizing:border-box !important; }
+    .h1 { font-size:22px !important; line-height:1.24 !important; }
+    .h2 { font-size:17px !important; line-height:1.3 !important; }
+    .lead { font-size:12.5px !important; line-height:1.65 !important; }
+    .body-text { font-size:12.5px !important; line-height:1.7 !important; }
+    .year { font-size:56px !important; letter-spacing:2px !important; }
+    .btn { display:block !important; width:100% !important; box-sizing:border-box !important; text-align:center !important; padding:14px 10px !important; }
+    .btn-td { padding:0 !important; }
+    .contact-col { text-align:center !important; }
+    .footer-pad { padding-left:18px !important; padding-right:18px !important; }
+    .small { font-size:10.5px !important; line-height:1.6 !important; }
+  }
+</style>
+<!--[if mso]>
+<style>
+  .container { width:600px !important; }
+  body, table, td, p, a, div { font-family:'Segoe UI',Arial,sans-serif; }
+</style>
+<![endif]-->
+</head>
+<body style="margin:0;padding:0;background:#E9ECEF;font-family:'Segoe UI',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+<!-- Прехедер: первая строка превью в списке писем, в теле не виден. -->
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:10px;line-height:10px;color:#E9ECEF;">С Новым 2027 годом! Спасибо за доверие и совместные проекты. Точных решений и стабильных поставок.</div>
+
+<!--[if mso]><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center"><![endif]-->
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#E9ECEF" style="background:#E9ECEF;">
+<tr><td align="center" style="padding:24px 12px;">
+
+  <!--[if mso]><table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" align="center"><tr><td><![endif]-->
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="container" style="width:100%;max-width:600px;margin:0 auto;background:#FFFFFF;border-radius:8px;overflow:hidden;">
+
+    <!-- ========== 1. ОТКРЫТКА: графит, зелёная полоса, логотип, 2027 ========== -->
+    <tr><td style="background:#2E363F;border-top:6px solid #7DA661;padding:0;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+
+        <!-- логотип -->
+        <tr><td align="center" style="padding:24px 24px 0;">
+          <a href="{{ website }}" target="_blank" style="text-decoration:none;">
+            <img src="https://raw.githubusercontent.com/IgorLamakin/ast-email/v2.5.3/backend/email_templates/img/presentation/logo-footer.png" width="56" height="55" alt="АСТ" style="display:block;border:0;width:56px;height:55px;">
+          </a>
+        </td></tr>
+
+        <!-- год и заголовок открытки -->
+        <tr><td align="center" class="postcard-pad" style="padding:14px 24px 0;">
+          <p class="year" style="margin:0 0 12px;color:#9CCF7A;font-size:74px;line-height:0.95;font-weight:800;letter-spacing:4px;mso-line-height-rule:exactly;">2027</p>
+          <h1 class="h1" style="margin:0 0 10px;color:#FFFFFF;font-size:30px;line-height:1.15;font-weight:800;letter-spacing:0.4px;">С Новым годом!</h1>
+          <p class="lead" style="margin:0 auto 18px;max-width:430px;color:#C9D2DA;font-size:13px;line-height:1.65;">Точных решений, стабильных поставок и проектов, которые запускаются в срок.</p>
+        </td></tr>
+
+        <!-- декоративная линия: зелёные квадраты и золото -->
+        <tr><td align="center" style="padding:0 24px 24px;">
+          <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center"><tr>
+            <td width="7" height="7" bgcolor="#7DA661" style="background:#7DA661;width:7px;height:7px;font-size:0;line-height:0;">&nbsp;</td>
+            <td width="6" style="width:6px;font-size:0;line-height:0;">&nbsp;</td>
+            <td width="7" height="7" bgcolor="#9CCF7A" style="background:#9CCF7A;width:7px;height:7px;font-size:0;line-height:0;">&nbsp;</td>
+            <td width="6" style="width:6px;font-size:0;line-height:0;">&nbsp;</td>
+            <td width="7" height="7" bgcolor="#7DA661" style="background:#7DA661;width:7px;height:7px;font-size:0;line-height:0;">&nbsp;</td>
+            <td width="18" style="width:18px;font-size:0;line-height:0;">&nbsp;</td>
+            <td width="46" height="2" bgcolor="#C9A961" style="background:#C9A961;width:46px;height:2px;font-size:0;line-height:0;">&nbsp;</td>
+            <td width="18" style="width:18px;font-size:0;line-height:0;">&nbsp;</td>
+            <td width="7" height="7" bgcolor="#7DA661" style="background:#7DA661;width:7px;height:7px;font-size:0;line-height:0;">&nbsp;</td>
+            <td width="6" style="width:6px;font-size:0;line-height:0;">&nbsp;</td>
+            <td width="7" height="7" bgcolor="#9CCF7A" style="background:#9CCF7A;width:7px;height:7px;font-size:0;line-height:0;">&nbsp;</td>
+            <td width="6" style="width:6px;font-size:0;line-height:0;">&nbsp;</td>
+            <td width="7" height="7" bgcolor="#7DA661" style="background:#7DA661;width:7px;height:7px;font-size:0;line-height:0;">&nbsp;</td>
+          </tr></table>
+        </td></tr>
+
+      </table>
+    </td></tr>
+
+    <!-- ========== 2. ОБРАЩЕНИЕ ========== -->
+    <tr><td class="px" style="padding:28px 32px 0;">
+      <p style="margin:0;color:#4C7A36;font-size:13px;font-weight:700;line-height:1.5;">{{ greeting }}</p>
+    </td></tr>
+
+    <tr><td class="px" style="padding:8px 32px 0;">
+      <p style="margin:0 0 14px;color:#2E363F;font-size:16px;font-weight:700;line-height:1.45;">Уважаемые коллеги и партнёры!</p>
+
+      <p class="body-text" style="margin:0 0 14px;color:#33373B;font-size:13px;line-height:1.72;">
+        Уходящий год научил главному: надёжность важнее громких обещаний. Спасибо, что в сроках, задачах и проектах вы выбирали АСТ и доверяли нам инженерную часть работы.
+      </p>
+
+      <p class="body-text" style="margin:0 0 14px;color:#33373B;font-size:13px;line-height:1.72;">
+        В 2027 году желаем вам точных решений, стабильных поставок и проектов, которые запускаются в срок. Пусть оборудование работает без простоев, партнёры отвечают так же быстро, как мы, а каждый новый объект становится поводом для гордости.
+      </p>
+
+      <p class="body-text" style="margin:0 0 18px;color:#33373B;font-size:13px;line-height:1.72;">
+        Мы остаёмся рядом: поможем с подбором, расчётом, документацией и технической поддержкой. Пусть новый год будет годом сильных проектов и надёжных людей рядом.
+      </p>
+
+      <p style="margin:0 0 4px;color:#2E363F;font-size:14px;line-height:1.5;font-weight:700;">С наступающим Новым годом!</p>
+      <p style="margin:0 0 22px;color:#5B6470;font-size:12px;line-height:1.5;">Команда АСТ</p>
+    </td></tr>
+
+    <!-- ========== 3. CTA ========== -->
+    <tr><td class="px" style="padding:0 32px 26px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="btn-row"><tr>
+        <td align="center" bgcolor="#4C7A36" style="background:#4C7A36;border-radius:6px;mso-padding-alt:14px 18px;">
+          <a class="btn" href="mailto:{{ sender_email }}?subject=%D0%97%D0%B0%D0%B4%D0%B0%D1%87%D0%B8%20%D0%BD%D0%B0%202027" style="display:inline-block;padding:14px 22px;mso-padding-alt:0;color:#FFFFFF;font-size:13px;font-weight:700;text-decoration:none;border-radius:6px;">Обсудить задачи на 2027</a>
+        </td>
+      </tr></table>
+      <p style="margin:10px 0 0;color:#5B6470;font-size:10.5px;line-height:1.55;text-align:center;">Или позвоните: <a href="tel:{{ phone }}" style="color:#4C7A36;text-decoration:none;font-weight:700;">{{ phone }}</a></p>
+    </td></tr>
+
+    <!-- ========== 4. ПОДПИСЬ И КОНТАКТЫ ========== -->
+    <tr><td align="center" style="padding:0 12px 22px;">
+      <!--[if mso]><table role="presentation" width="480" cellspacing="0" cellpadding="0" border="0" align="center"><tr><td><![endif]-->
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="container-narrow" style="width:100%;max-width:480px;margin:0 auto;background:#2E363F;border-radius:8px;border-right:6px solid #7DA661;">
+        <tr><td style="padding:20px 22px 6px;">
+          <p style="margin:0;color:#C9D2DA;font-size:10px;line-height:1.6;">Письмо с поздравлением для клиентов и партнёров АСТ. Отвечать на него не обязательно, но мы всегда рады обратной связи.</p>
+        </td></tr>
+        <tr><td class="contact-col" style="padding:8px 22px 20px;color:#FFFFFF;font-size:10.5px;line-height:1.65;">
+          <p style="margin:0 0 6px;color:#C9D2DA;font-size:10px;">С уважением,</p>
+          <p style="margin:0 0 1px;color:#FFFFFF;font-size:11px;font-weight:700;">{{ full_name }}</p>
+          <p style="margin:0 0 8px;color:#FFFFFF;font-size:10px;">{{ position }}, {{ company }}</p>
+          <p style="margin:0;color:#FFFFFF;font-size:10px;line-height:1.8;">
+            <a href="tel:{{ phone }}" style="color:#FFFFFF;text-decoration:none;">{{ phone }}</a> · <a href="mailto:{{ sender_email }}" style="color:#FFFFFF;text-decoration:none;">{{ sender_email }}</a><br>
+            <a href="{{ website }}" target="_blank" style="color:#FFFFFF;text-decoration:none;">{{ website }}</a><br>
+            {{ address }}
+          </p>
+        </td></tr>
+      </table>
+      <!--[if mso]></td></tr></table><![endif]-->
+    </td></tr>
+
+    <!-- ========== 5. ПОДВАЛ ========== -->
+    <tr><td class="px footer-pad" style="padding:14px 32px 22px;border-top:1px solid #E3E6E8;background:#FFFFFF;">
+      <p class="small" style="margin:0 0 7px;color:#5A626B;font-size:10.5px;line-height:1.6;text-align:center;">
+        Поздравляем с Новым годом и благодарим за доверие. Если не хотите получать поздравления, <a href="mailto:{{ sender_email }}?subject=%D0%9E%D1%82%D0%BF%D0%B8%D1%81%D0%BA%D0%B0" style="color:#4C7A36;text-decoration:underline;">ответьте словом «отписаться»</a>.
+      </p>
+      <p class="small" style="margin:0 0 7px;color:#5A626B;font-size:10.5px;line-height:1.6;text-align:center;">
+        Письмо отправлено по деловому адресу; персональные данные не передаются третьим лицам. Письмо отправлено на адрес {{ recipient_email }}.
+      </p>
+      <p class="small" style="margin:0;color:#5A626B;font-size:10px;line-height:1.6;text-align:center;">© {{ company }} · {{ website }}</p>
+    </td></tr>
+
+  </table>
+  <!--[if mso]></td></tr></table><![endif]-->
+
+</td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</body>
+</html>

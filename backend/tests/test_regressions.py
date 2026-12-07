@@ -85,8 +85,8 @@ def test_upload_rejects_executable(client, auth_headers):
 def test_unpublished_standard_template_is_not_duplicated(client, auth_headers):
     """P1: снятый с публикации стандартный шаблон не должен воскресать копией."""
     templates = _templates(client, auth_headers)
-    # 2.8.0: стандартных шаблонов стало 7 (добавлен «Партнёр для проектных институтов»).
-    assert len(templates) == 7, templates
+    # 2.9.0: стандартных шаблонов стало 8 (добавлено новогоднее поздравление).
+    assert len(templates) == 8, templates
     seed = templates[0]
 
     response = client.post(f"{API}/templates/{seed['id']}/unpublish", headers=auth_headers)
