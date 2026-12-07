@@ -16,6 +16,8 @@ function EmailRender({ token, user }) {
   const [selectedTemplate, setSelectedTemplate] = useState('')
   const [subject, setSubject] = useState('')
   const [subjectOptions, setSubjectOptions] = useState([])
+  const [blockedEmails, setBlockedEmails] = useState([])
+  const [recipientStatus, setRecipientStatus] = useState(null)
   const [previewHtml, setPreviewHtml] = useState('')
   const [previewTitle, setPreviewTitle] = useState('')
   const [result, setResult] = useState(null)
@@ -45,6 +47,22 @@ function EmailRender({ token, user }) {
     return () => clearTimeout(timer)
   }, [selectedTemplate, senderEmail, recipientEmail, greeting])
 
+  // Проверка стоп-листа для введённого адреса: показываем пометку и блокируем
+  // отправку. Запрос с задержкой, чтобы не дёргать сервер на каждую букву.
+  useEffect(() => {
+    const email = recipientEmail.trim().toLowerCase()
+    if (!email || !email.includes('@')) {
+      setRecipientStatus(null)
+      return
+    }
+    const timer = setTimeout(() => {
+      apiFetch('/subscribers/status?email=' + encodeURIComponent(email), { token })
+        .then(status => setRecipientStatus(status))
+        .catch(() => setRecipientStatus(null))
+    }, 350)
+    return () => clearTimeout(timer)
+  }, [recipientEmail, token])
+
   const fetchData = async () => {
     // Promise.allSettled, а не Promise.all: история отправителя - необязательная
     // часть экрана. Если /api/sender-emails ещё не реализован (404) или упал,
@@ -58,6 +76,10 @@ function EmailRender({ token, user }) {
       apiFetch('/subjects/suggest?q=&limit=50', { token })
     ).catch(() => null)
     if (subjectResult && Array.isArray(subjectResult)) setSubjectOptions(subjectResult)
+    const blockedResult = await Promise.resolve().then(() =>
+      apiFetch('/subscribers/blocked', { token })
+    ).catch(() => null)
+    if (blockedResult && Array.isArray(blockedResult.emails)) setBlockedEmails(blockedResult.emails)
     if (templatesResult.status === 'fulfilled') {
       setTemplates(Array.isArray(templatesResult.value) ? templatesResult.value : [])
     }
@@ -117,10 +139,11 @@ function EmailRender({ token, user }) {
     setError('')
     setSuccess('')
     setResult(null)
-    // При выборе шаблона подставляем тему по умолчанию. Дальше её можно
-    // отредактировать, и отправка уйдёт уже с введённой темой.
+    // При выборе шаблона подставляем тему и обращение по умолчанию. Дальше их
+    // можно отредактировать, и отправка уйдёт уже с введёнными значениями.
     const template = templates.find(t => String(t.id) === String(val))
     setSubject(template ? (template.default_subject || template.title || '') : '')
+    setGreeting(template ? (template.default_greeting || '') : '')
     // Загрузку предпросмотра теперь единообразно делает useEffect выше (с
     // небольшой задержкой) - он сработает и на смену шаблона, и на изменение
     // остальных полей, не нужно дублировать вызов здесь.
@@ -133,6 +156,10 @@ function EmailRender({ token, user }) {
     }
     if (!subject.trim()) {
       setError('Укажите тему письма')
+      return
+    }
+    if (recipientStatus && recipientStatus.unsubscribed) {
+      setError('Этот получатель отписался от писем. Отправка заблокирована.')
       return
     }
     setLoading(true)
@@ -190,15 +217,19 @@ function EmailRender({ token, user }) {
   const contactOptions = useMemo(
     () => contacts
       .filter(contact => contact && contact.email)
-      .map(contact => ({
-        value: contact.email,
-        label: contact.email,
-        // meta участвует в поиске (filterFields ниже): так «иван» находит
-        // контакт по обращению, даже если в самом адресе этой строки нет.
-        meta: contact.greeting || '',
-        greeting: contact.greeting || '',
-      })),
-    [contacts]
+      .map(contact => {
+        const blocked = blockedEmails.includes(String(contact.email).toLowerCase())
+        return {
+          value: contact.email,
+          label: contact.email,
+          // meta участвует в поиске (filterFields ниже): так «иван» находит
+          // контакт по обращению, даже если в самом адресе этой строки нет.
+          meta: blocked ? 'отписался' : (contact.greeting || ''),
+          greeting: contact.greeting || '',
+          blocked,
+        }
+      }),
+    [contacts, blockedEmails]
   )
 
   const handleSenderChange = (nextEmail) => {
@@ -303,7 +334,15 @@ function EmailRender({ token, user }) {
           <p className="mt-1 text-xs text-ink-500">При выборе шаблона подставляется тема по умолчанию, её можно изменить перед отправкой.</p>
         </div>
 
-        <button onClick={handleSend} disabled={loading}
+        {recipientStatus?.unsubscribed && (
+          <div className="bg-warn-100 text-warn-600 px-4 py-3 rounded text-sm">
+            <strong>Получатель отписался от писем.</strong>{' '}
+            {recipientStatus.reason ? 'Причина: ' + recipientStatus.reason + '. ' : ''}
+            Отправка на этот адрес заблокирована. Снять адрес из стоп-листа можно в разделе «Аналитика».
+          </div>
+        )}
+
+        <button onClick={handleSend} disabled={loading || Boolean(recipientStatus?.unsubscribed)}
           className="bg-signal-500 hover:bg-signal-600 text-white px-6 py-2 rounded font-medium transition disabled:opacity-50">
           {loading ? 'Отправка...' : 'Отправить письмо'}
         </button>

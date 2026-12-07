@@ -62,6 +62,9 @@ class Template(Base):
     # Тема письма по умолчанию. Подставляется в форму отправки при выборе
     # шаблона; пользователь может её отредактировать перед отправкой.
     default_subject = Column(String, nullable=True)
+    # Обращение по умолчанию: подставляется в поле «Обращение» при выборе
+    # шаблона, но остаётся редактируемым.
+    default_greeting = Column(String, nullable=True)
     html_content = Column(Text, nullable=False)
     status = Column(Enum(TemplateStatus), default=TemplateStatus.DRAFT, nullable=False)
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
@@ -104,6 +107,11 @@ class EmailLog(Base):
     # Тема, с которой письмо реально ушло. Нужна для истории подсказок и
     # аналитики; nullable - у старых записей темы нет.
     subject = Column(String, nullable=True)
+    # Отслеживание прочтения: одноразовый токен для пикселя, время первого
+    # открытия и число открытий. Nullable - у старых писем tracking нет.
+    tracking_token = Column(String, nullable=True, unique=True, index=True)
+    opened_at = Column(DateTime, nullable=True)
+    open_count = Column(Integer, default=0)
     # nullable=True: шаблон можно удалить, даже если по нему уже отправлялись письма -
     # запись в логе не должна из-за этого ломаться (см. template_title ниже).
     template_id = Column(Integer, ForeignKey("templates.id"), nullable=True)
@@ -129,6 +137,10 @@ class AppSettings(Base):
     smtp_user = Column(String, nullable=True)
     smtp_password = Column(String, nullable=True)
     smtp_from = Column(String, nullable=True)
+    # Публичный адрес приложения (например https://mail.astkip.ru) - нужен для
+    # пикселя отслеживания прочтения: получатель открывает картинку по этому
+    # адресу, а локальный localhost ему недоступен.
+    public_base_url = Column(String, nullable=True)
     # Версия стандартных шаблонов, с которой они были синхронизированы в БД
     # (см. TEMPLATE_SEED_VERSION и auto_seed_templates в main.py).
     seed_template_version = Column(String, nullable=True)

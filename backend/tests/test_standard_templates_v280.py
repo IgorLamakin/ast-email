@@ -49,7 +49,7 @@ EXPECTED = {
     ),
     "new_year": (
         "template_8_new_year.html",
-        13744,
+        13588,
         "АСТ — С Новым 2027 годом",
     ),
 }
@@ -176,6 +176,8 @@ def test_standard_templates_have_default_subjects():
     }
     for seed_key, subject in expected.items():
         assert by_key[seed_key].default_subject == subject, (seed_key, by_key[seed_key].default_subject)
+    # 2.11.0: у новогоднего шаблона обращение по умолчанию, а не статичная строка.
+    assert by_key["new_year"].default_greeting == "Уважаемые коллеги и партнёры!"
 
 
 def test_preview_renders_for_every_standard_template(client, admin_headers):

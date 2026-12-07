@@ -91,6 +91,8 @@ class TemplateBase(BaseModel):
     title: str
     # Тема письма по умолчанию; подставляется в форму отправки.
     default_subject: Optional[str] = Field(None, max_length=200)
+    # Обращение по умолчанию; подставляется в поле «Обращение».
+    default_greeting: Optional[str] = Field(None, max_length=300)
     html_content: str
     blocks: Optional[str] = None
     attach_pdf: Optional[bool] = False
@@ -101,6 +103,7 @@ class TemplateCreate(TemplateBase):
 class TemplateUpdate(BaseModel):
     title: Optional[str] = None
     default_subject: Optional[str] = Field(None, max_length=200)
+    default_greeting: Optional[str] = Field(None, max_length=300)
     html_content: Optional[str] = None
     blocks: Optional[str] = None
     attach_pdf: Optional[bool] = None
@@ -154,13 +157,20 @@ class EmailLogResponse(BaseModel):
     template_title: Optional[str] = None
     status: str = "sent"
     sent_at: datetime
+    # Отслеживание прочтения (2.11.0)
+    tracked: bool = False
+    opened_at: Optional[datetime] = None
+    open_count: int = 0
 
     class Config:
         from_attributes = True
 
 class AnalyticsResponse(BaseModel):
     total_sent: int
+    opened_count: int = 0
+    unsubscribed_count: int = 0
     logs: List[EmailLogResponse]
+    unsubscribes: List[Dict[str, Any]] = []
 
 # ========== APP SETTINGS ==========
 class AppSettingsCreate(BaseModel):
@@ -172,6 +182,8 @@ class AppSettingsCreate(BaseModel):
     # обязывая администратора вводить его заново при каждом сохранении.
     smtp_password: Optional[str] = None
     smtp_from: Optional[str] = None
+    # Публичный адрес приложения для пикселя прочтения (2.11.0).
+    public_base_url: Optional[str] = None
     # Массовая рассылка (2.7.0). Необязательные: старые клиенты их не присылают -
     # тогда существующие значения не меняются (см. save_settings).
     mass_mailing_enabled: Optional[bool] = None
@@ -189,6 +201,7 @@ class AppSettingsUpdate(BaseModel):
     smtp_user: Optional[str] = None
     smtp_password: Optional[str] = None
     smtp_from: Optional[str] = None
+    public_base_url: Optional[str] = None
     mass_mailing_enabled: Optional[bool] = None
     mass_mailing_daily_limit: Optional[int] = Field(None, ge=1, le=300)
 
@@ -198,6 +211,7 @@ class AppSettingsResponse(BaseModel):
     smtp_port: int = 587
     smtp_user: Optional[str] = None
     smtp_from: Optional[str] = None
+    public_base_url: Optional[str] = None
     # Реальный пароль сюда никогда не попадает (см. get_settings в main.py) -
     # только признак того, что он вообще задан, чтобы фронтенд мог показать
     # "пароль сохранён" вместо пустого поля, не раскрывая сам пароль по сети.
@@ -404,6 +418,19 @@ class UnsubscribeResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class SubscriberStatusResponse(BaseModel):
+    """Статус адреса для окна отправки: отписан или нет."""
+    email: str
+    unsubscribed: bool
+    reason: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+
+class BlockedSubscribersResponse(BaseModel):
+    """Адреса из стоп-листа для пометок в быстром выборе контакта."""
+    emails: List[str] = []
 
 
 class CapabilitiesResponse(BaseModel):

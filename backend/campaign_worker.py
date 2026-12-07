@@ -268,7 +268,7 @@ def _owner_value(owner, attribute):
     return getattr(owner, attribute, None) or ""
 
 
-def _personalization_context(campaign, recipient, owner, fields):
+def _personalization_context(campaign, template, recipient, owner, fields):
     """Контекст подстановки для main._render_template_html.
 
     Персональные поля получателя (company/position/name) имеют приоритет, а если
@@ -279,7 +279,9 @@ def _personalization_context(campaign, recipient, owner, fields):
 
     return {
         "greeting": (getattr(recipient, "greeting", None) if recipient is not None else None)
-                    or campaign.greeting or "",
+                    or campaign.greeting
+                    or ((getattr(template, "default_greeting", None) or "") if template is not None else "")
+                    or "",
         "recipient_email": (getattr(recipient, "email", "") if recipient is not None else ""),
         "sender_email": campaign.sender_email or _owner_value(owner, "sender_email")
                         or _owner_value(owner, "email"),
@@ -304,7 +306,7 @@ def build_message(campaign, template, recipient, owner, smtp_cfg):
 
     fields = importer.fields_from_json(recipient.fields) if recipient is not None else {}
     html_content = _apply_extra_fields(template.html_content or "", fields)
-    context = _personalization_context(campaign, recipient, owner, fields)
+    context = _personalization_context(campaign, template, recipient, owner, fields)
     rendered_html = main._render_template_html(html_content, context)
     # Ссылки на localhost-картинки получателю недоступны - встраиваем их в письмо.
     rendered_html = main._inline_local_images(rendered_html)

@@ -15,7 +15,7 @@ const SMTP_PRESETS = [
 ]
 
 function Settings({ token }) {
-  const [form, setForm] = useState({ smtp_host: '', smtp_port: 587, smtp_user: '', smtp_password: '', smtp_from: '' })
+  const [form, setForm] = useState({ smtp_host: '', smtp_port: 587, smtp_user: '', smtp_password: '', smtp_from: '', public_base_url: '' })
   const [passwordSet, setPasswordSet] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -37,6 +37,7 @@ function Settings({ token }) {
           smtp_user: data.smtp_user || '',
           smtp_password: '',
           smtp_from: data.smtp_from || '',
+          public_base_url: data.public_base_url || '',
         })
         setPasswordSet(data.smtp_password_set)
         // Старые версии backend не отдают эти поля — тогда показываем дефолты,
@@ -228,6 +229,20 @@ function Settings({ token }) {
               placeholder="По умолчанию — тот же, что логин"
               className="w-full rounded-lg border border-line-200 px-3 py-2 text-sm focus:border-signal-500"
             />
+          </label>
+
+          <label className="block">
+            <span className="block text-sm font-medium text-ink-900 mb-1.5">Публичный адрес приложения</span>
+            <input
+              type="text" value={form.public_base_url} onChange={update('public_base_url')}
+              placeholder="https://mail.astkip.ru"
+              className="w-full rounded-lg border border-line-200 px-3 py-2 text-sm focus:border-signal-500"
+            />
+            <span className="block text-xs text-ink-500 mt-1.5">
+              Нужен для отметок «прочитано»: получатель открывает картинку по этому адресу.
+              Локальный адрес компьютера не подойдёт — нужен постоянный HTTPS-адрес приложения.
+              Оставьте пустым, если отслеживание пока не нужно.
+            </span>
           </label>
 
           {message && (

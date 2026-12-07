@@ -179,6 +179,7 @@ function BlockEditor({ token }) {
   const isEdit = Boolean(id)
   const [title, setTitle] = useState('')
   const [defaultSubject, setDefaultSubject] = useState('')
+  const [defaultGreeting, setDefaultGreeting] = useState('')
   const [blocks, setBlocks] = useState([])
   const [background, setBackground] = useState({ color: '#f5f6f8', image: '' })
   const [attachPdf, setAttachPdf] = useState(false)
@@ -200,6 +201,7 @@ function BlockEditor({ token }) {
       const data = await apiFetch(`/templates/${id}`, { token })
       setTitle(data.title)
       setDefaultSubject(data.default_subject || '')
+      setDefaultGreeting(data.default_greeting || '')
       let parsedBlocks = []
       let parsedBackground = { color: '#f5f6f8', image: '' }
       if (data.blocks) {
@@ -478,6 +480,7 @@ function BlockEditor({ token }) {
       const payload = {
         title,
         default_subject: defaultSubject.trim() || null,
+        default_greeting: defaultGreeting.trim() || null,
         html_content: renderBlocksToHtml(blocks, background),
         blocks: JSON.stringify({ background, items: blocks }),
         attach_pdf: attachPdf,
@@ -554,6 +557,14 @@ function BlockEditor({ token }) {
               onChange={e => setDefaultSubject(e.target.value)}
               placeholder="Тема письма по умолчанию"
               maxLength={200}
+              className="w-full mt-2 text-sm text-ink-700 border rounded px-2 py-1 outline-none focus:ring-2 focus:ring-signal-500 bg-canvas-0"
+            />
+            <input
+              type="text"
+              value={defaultGreeting}
+              onChange={e => setDefaultGreeting(e.target.value)}
+              placeholder="Обращение по умолчанию, например: Уважаемые коллеги и партнёры!"
+              maxLength={300}
               className="w-full mt-2 text-sm text-ink-700 border rounded px-2 py-1 outline-none focus:ring-2 focus:ring-signal-500 bg-canvas-0"
             />
           </div>

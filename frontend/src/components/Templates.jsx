@@ -85,6 +85,9 @@ function Templates({ token, user }) {
                 {t.default_subject && (
                   <p className="mt-1 text-sm text-ink-500">Тема по умолчанию: {t.default_subject}</p>
                 )}
+                {t.default_greeting && (
+                  <p className="mt-1 text-sm text-ink-500">Обращение по умолчанию: {t.default_greeting}</p>
+                )}
                 <span className={`inline-block mt-1 px-2 py-0.5 rounded text-xs font-medium ${
                   t.status === 'published' ? 'bg-ok-100 text-ok-600' : 'bg-line-200 text-ink-500'
                 }`}>

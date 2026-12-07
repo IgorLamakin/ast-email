@@ -363,6 +363,8 @@ function TemplateStep({ token, user, capabilities, initialCampaign, onCreated, o
     // отредактировать как обычный текст.
     const template = templates.find(t => String(t.id) === String(value))
     setSubject(template ? (template.default_subject || template.title || '') : '')
+    // Обращение из шаблона подставляем только если своё ещё не введено.
+    if (!greeting.trim()) setGreeting(template ? (template.default_greeting || '') : '')
   }
 
   const handleCreate = async (event) => {

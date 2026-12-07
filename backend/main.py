@@ -2,7 +2,7 @@ from typing import Optional, List
 from fastapi import FastAPI, Depends, HTTPException, status, UploadFile, File
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy.orm import Session
 import html
 from datetime import datetime, timedelta
@@ -112,6 +112,13 @@ def _migrate_sqlite_schema():
             conn.exec_driver_sql("ALTER TABLE email_logs ADD COLUMN status VARCHAR DEFAULT 'sent'")
         if "subject" not in existing_cols:
             conn.exec_driver_sql("ALTER TABLE email_logs ADD COLUMN subject VARCHAR")
+        if "tracking_token" not in existing_cols:
+            conn.exec_driver_sql("ALTER TABLE email_logs ADD COLUMN tracking_token VARCHAR")
+            conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_email_logs_tracking_token ON email_logs(tracking_token)")
+        if "opened_at" not in existing_cols:
+            conn.exec_driver_sql("ALTER TABLE email_logs ADD COLUMN opened_at DATETIME")
+        if "open_count" not in existing_cols:
+            conn.exec_driver_sql("ALTER TABLE email_logs ADD COLUMN open_count INTEGER DEFAULT 0")
         template_cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(templates)").fetchall()}
         if "attach_pdf" not in template_cols:
             conn.exec_driver_sql("ALTER TABLE templates ADD COLUMN attach_pdf BOOLEAN DEFAULT 0")
@@ -121,9 +128,18 @@ def _migrate_sqlite_schema():
             conn.exec_driver_sql("ALTER TABLE templates ADD COLUMN seed_key VARCHAR")
         if "default_subject" not in template_cols:
             conn.exec_driver_sql("ALTER TABLE templates ADD COLUMN default_subject VARCHAR")
+        if "default_greeting" not in template_cols:
+            conn.exec_driver_sql("ALTER TABLE templates ADD COLUMN default_greeting VARCHAR")
         campaign_cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(campaigns)").fetchall()}
         if campaign_cols and "subject" not in campaign_cols:
             conn.exec_driver_sql("ALTER TABLE campaigns ADD COLUMN subject VARCHAR")
+        settings_cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(app_settings)").fetchall()}
+        if "seed_template_version" not in settings_cols:
+            conn.exec_driver_sql("ALTER TABLE app_settings ADD COLUMN seed_template_version VARCHAR")
+        if "presentation_seed_version" not in settings_cols:
+            conn.exec_driver_sql("ALTER TABLE app_settings ADD COLUMN presentation_seed_version VARCHAR")
+        if "public_base_url" not in settings_cols:
+            conn.exec_driver_sql("ALTER TABLE app_settings ADD COLUMN public_base_url VARCHAR")
         settings_cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(app_settings)").fetchall()}
         if "seed_template_version" not in settings_cols:
             conn.exec_driver_sql("ALTER TABLE app_settings ADD COLUMN seed_template_version VARCHAR")
@@ -196,24 +212,24 @@ def auto_seed_templates():
         template_dir = os.path.join(os.path.dirname(__file__), "email_templates")
         templates = [
             ("general", "АСТ — Общий обзор компании", "template_1_general.html",
-             "АСТ. Автоматизация производства под ключ"),
+             "АСТ. Автоматизация производства под ключ", None),
             ("supplies", "АСТ — Поставка компонентов КИПиА и АСУТП", "template_2_supplies.html",
-             "Для снабжения. АСУТП и КИП"),
+             "Для снабжения. АСУТП и КИП", None),
             ("cabinets", "АСТ — Производство и сборка шкафов", "template_3_cabinets.html",
-             "Для снабжения. Шкафы управления"),
+             "Для снабжения. Шкафы управления", None),
             ("engineering", "АСТ — Инжиниринг и разработка ПО", "template_4_engineering.html",
-             "Инжиниринг и АСУТП. Разработка ПО"),
+             "Инжиниринг и АСУТП. Разработка ПО", None),
             ("cases", "АСТ — Реализованные проекты", "template_5_cases.html",
-             "АСТ. Реализованные проекты"),
+             "АСТ. Реализованные проекты", None),
             ("presentation", "АСТ — Презентация компании", "template_6_presentation.html",
-             "АСТ. Презентация компании"),
+             "АСТ. Презентация компании", None),
             ("design_institutes", "АСТ — Партнёр для проектных институтов", "template_7_design_institutes.html",
-             "Для проектных институтов. АСУТП и КИП"),
+             "Для проектных институтов. АСУТП и КИП", None),
             ("new_year", "АСТ — С Новым 2027 годом", "template_8_new_year.html",
-             "С Новым 2027 годом!"),
+             "С Новым 2027 годом!", "Уважаемые коллеги и партнёры!"),
         ]
         changed = False
-        for seed_key, title, filename, default_subject in templates:
+        for seed_key, title, filename, default_subject, default_greeting in templates:
             filepath = os.path.join(template_dir, filename)
             if not os.path.exists(filepath):
                 continue
@@ -230,6 +246,7 @@ def auto_seed_templates():
                 nt = models.Template(
                     title=title,
                     default_subject=default_subject,
+                    default_greeting=default_greeting,
                     html_content=html,
                     status=models.TemplateStatus.PUBLISHED,
                     owner_id=admin.id,
@@ -238,10 +255,14 @@ def auto_seed_templates():
                 db.add(nt)
                 changed = True
             else:
-                # Тему по умолчанию заполняем только если её ещё нет: ручную
-                # правку пользователя не перезаписываем.
+                # Тему и обращение по умолчанию заполняем только если их ещё
+                # нет: ручную правку пользователя не перезаписываем.
                 if not (t.default_subject or "").strip():
                     t.default_subject = default_subject
+                    db.add(t)
+                    changed = True
+                if default_greeting and not (t.default_greeting or "").strip():
+                    t.default_greeting = default_greeting
                     db.add(t)
                     changed = True
                 if should_resync and t.html_content != html:
@@ -287,10 +308,10 @@ def auto_seed_templates():
 
 auto_seed_templates()
 
-app = FastAPI(title="Email Template API", version="2.10.0")
+app = FastAPI(title="Email Template API", version="2.11.0")
 
 # Root app with /api prefix for production compatibility
-root_app = FastAPI(title="Email Template API Root", version="2.10.0")
+root_app = FastAPI(title="Email Template API Root", version="2.11.0")
 root_app.mount("/api", app)
 
 # ========== SMTP SETTINGS HELPER ==========
@@ -442,6 +463,7 @@ def get_current_admin(current_user: models.User = Depends(get_current_user)):
 # поэтому циклического импорта нет.
 import campaigns  # noqa: E402
 import campaign_worker  # noqa: E402
+import importer  # noqa: E402
 
 app.include_router(campaigns.router)
 
@@ -494,6 +516,61 @@ def _render_template_html(html_content: str, context: dict) -> str:
             return m.group(0)
         return _safe_escape(context.get(name, ""))
     return _PH_RE.sub(_repl, html_content)
+
+
+# ========== ОТСЛЕЖИВАНИЕ ПРОЧТЕНИЯ (2.11.0) ==========
+# Прозрачный GIF 1x1. Клиент почты запрашивает его при открытии письма, а мы
+# отмечаем открытие в журнале. Точность приблизительная: картинки часто
+# блокируются, поэтому «не прочитано» не равно «не открывал».
+_TRACKING_GIF = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==")
+
+
+def _public_base_url(db: Session) -> str:
+    """Публичный адрес приложения для пикселя (настройка или переменная окружения)."""
+    settings = db.query(models.AppSettings).order_by(models.AppSettings.id).first()
+    base = (settings.public_base_url if settings else "") or os.getenv("APP_PUBLIC_BASE_URL", "")
+    base = (base or "").strip().rstrip("/")
+    if base and not re.match(r"^https?://", base, re.IGNORECASE):
+        base = "https://" + base
+    return base
+
+
+def _tracking_image_url(base_url: str, token: str) -> str:
+    """URL пикселя: поддерживает и корень домена, и адрес, уже оканчивающийся на /api."""
+    prefix = "" if base_url.rstrip("/").endswith("/api") else "/api"
+    return base_url.rstrip("/") + prefix + "/track/open/" + token + ".gif"
+
+
+def _inject_tracking_pixel(html_text: str, token: str, base_url: str) -> str:
+    if not (html_text and token and base_url):
+        return html_text
+    pixel = (
+        '<img src="' + _tracking_image_url(base_url, token) + '" '
+        'width="1" height="1" alt="" '
+        'style="display:block;width:1px;height:1px;border:0;outline:none;text-decoration:none;" />'
+    )
+    if "</body>" in html_text:
+        return html_text.replace("</body>", pixel + "</body>", 1)
+    return html_text + pixel
+
+
+@app.get("/track/open/{token}.gif")
+def track_email_open(token: str, db: Session = Depends(get_db)):
+    """Публичный пиксель: отмечает открытие письма и отдаёт прозрачную картинку."""
+    log = db.query(models.EmailLog).filter(models.EmailLog.tracking_token == token).first()
+    if log is not None:
+        log.open_count = int(log.open_count or 0) + 1
+        if log.opened_at is None:
+            log.opened_at = datetime.utcnow()
+        db.commit()
+    return Response(
+        content=_TRACKING_GIF,
+        media_type="image/gif",
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+        },
+    )
 
 
 def _compact_email_snapshot(html_content: str, limit: int = 20000) -> str:
@@ -1117,6 +1194,23 @@ def send_email(request: schemas.EmailSendRequest, db: Session = Depends(get_db),
     if not template:
         raise HTTPException(status_code=404, detail="Template not found or access denied")
 
+    # Стоп-лист: адрес, который отписался, не должен получать письма и из
+    # одиночной отправки (раньше проверка была только в массовых рассылках).
+    normalized_recipient = importer.normalize_email(str(request.recipient_email))
+    unsubscribe_record = None
+    if normalized_recipient:
+        unsubscribe_record = db.query(models.Unsubscribe).filter(
+            models.Unsubscribe.normalized_email == normalized_recipient
+        ).first()
+    if unsubscribe_record is not None:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Получатель " + str(request.recipient_email) +
+                " отписался от писем. Отправка заблокирована: снимите адрес из стоп-листа в аналитике, если он снова согласен получать письма."
+            ),
+        )
+
     rendered_html = _render_template_html(template.html_content, {
         "greeting": request.greeting or "",
         "recipient_email": request.recipient_email,
@@ -1135,6 +1229,13 @@ def send_email(request: schemas.EmailSendRequest, db: Session = Depends(get_db),
     # Встраиваем их прямо в письмо как data:-URI перед отправкой.
     rendered_html = _inline_local_images(rendered_html)
     subject = _pick_subject(template, request.subject)
+
+    # Пиксель прочтения добавляем только если у приложения есть публичный адрес:
+    # получатель не сможет открыть localhost, и tracking молча не работал бы.
+    public_base = _public_base_url(db)
+    tracking_token = _secrets.token_urlsafe(24) if public_base else None
+    if tracking_token:
+        rendered_html = _inject_tracking_pixel(rendered_html, tracking_token, public_base)
 
     # ВАЖНО: если SMTP не настроен вообще, дальше отправлять некуда - раньше в этом
     # случае функция молча "успешно завершалась", не отправив письмо, но всё равно
@@ -1220,6 +1321,7 @@ def send_email(request: schemas.EmailSendRequest, db: Session = Depends(get_db),
         recipient_email=request.recipient_email,
         greeting=request.greeting,
         subject=subject,
+        tracking_token=tracking_token,
         template_id=template.id,
         template_title=template.title,
         # Компактный снимок (без base64) - полный HTML с data:-картинками не
@@ -1359,6 +1461,7 @@ def _app_settings_response(settings: models.AppSettings):
         smtp_port=settings.smtp_port,
         smtp_user=settings.smtp_user,
         smtp_from=settings.smtp_from,
+        public_base_url=settings.public_base_url,
         smtp_password_set=bool(settings.smtp_password),
         mass_mailing_enabled=bool(settings.mass_mailing_enabled),
         mass_mailing_daily_limit=int(settings.mass_mailing_daily_limit or 250),
@@ -1393,6 +1496,8 @@ def save_settings(request: schemas.AppSettingsCreate, db: Session = Depends(get_
     if request.smtp_password:
         settings.smtp_password = request.smtp_password
     settings.smtp_from = request.smtp_from or request.smtp_user
+    if request.public_base_url is not None:
+        settings.public_base_url = (request.public_base_url or "").strip() or None
     # 2.7.0: необязательные поля массовой рассылки - старые клиенты их не
     # присылают, и тогда текущие значения не меняются.
     if request.mass_mailing_enabled is not None:
@@ -1425,6 +1530,8 @@ def update_settings(request: schemas.AppSettingsUpdate, db: Session = Depends(ge
         settings.smtp_password = data["smtp_password"]
     if "smtp_from" in data:
         settings.smtp_from = data["smtp_from"] or settings.smtp_user
+    if "public_base_url" in data:
+        settings.public_base_url = (data["public_base_url"] or "").strip() or None
     if "mass_mailing_enabled" in data:
         settings.mass_mailing_enabled = bool(data["mass_mailing_enabled"])
     if "mass_mailing_daily_limit" in data:
@@ -1432,6 +1539,38 @@ def update_settings(request: schemas.AppSettingsUpdate, db: Session = Depends(ge
     db.commit()
     db.refresh(settings)
     return _app_settings_response(settings)
+
+# ========== СТОП-ЛИСТ ДЛЯ ОКНА ОТПРАВКИ ==========
+@app.get("/subscribers/status", response_model=schemas.SubscriberStatusResponse)
+def subscriber_status(
+    email: str,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """Проверка одного адреса для окна отправки (любой сотрудник)."""
+    normalized = importer.normalize_email(email)
+    record = None
+    if normalized:
+        record = db.query(models.Unsubscribe).filter(
+            models.Unsubscribe.normalized_email == normalized
+        ).first()
+    return {
+        "email": email,
+        "unsubscribed": record is not None,
+        "reason": record.reason if record is not None else None,
+        "created_at": record.created_at if record is not None else None,
+    }
+
+
+@app.get("/subscribers/blocked", response_model=schemas.BlockedSubscribersResponse)
+def blocked_subscribers(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """Адреса из стоп-листа - чтобы помечать их в быстром выборе контакта."""
+    rows = db.query(models.Unsubscribe.normalized_email).limit(1000).all()
+    return {"emails": [row[0] for row in rows if row[0]]}
+
 
 # ========== ANALYTICS ==========
 @app.get("/analytics", response_model=schemas.AnalyticsResponse)
@@ -1441,22 +1580,44 @@ def get_analytics(db: Session = Depends(get_db), current_user: models.User = Dep
     # таблице, но счётчик «Всего отправлено» должен считать только реально
     # ушедшие письма, иначе цифра в аналитике вводит в заблуждение.
     sent_count = sum(1 for log in logs if (log.status or "sent") == "sent")
+    opened_count = sum(1 for log in logs if log.opened_at is not None or int(log.open_count or 0) > 0)
+    unsubscribes = db.query(models.Unsubscribe).order_by(
+        models.Unsubscribe.created_at.desc(), models.Unsubscribe.id.desc()
+    ).limit(500).all()
+    unsubscribed_total = db.query(models.Unsubscribe).count()
     return schemas.AnalyticsResponse(
         total_sent=sent_count,
+        opened_count=opened_count,
+        unsubscribed_count=unsubscribed_total,
         logs=[
             schemas.EmailLogResponse(
                 id=log.id,
                 sender_email=log.sender_email,
                 recipient_email=log.recipient_email,
                 greeting=log.greeting,
+                subject=log.subject,
                 # Берём сохранённый на момент отправки снимок названия - шаблон мог
                 # быть удалён или переименован позже, но история должна остаться верной.
                 template_title=log.template_title or (log.template.title if log.template else "(шаблон удалён)"),
                 status=log.status or "sent",
-                sent_at=log.sent_at
+                sent_at=log.sent_at,
+                tracked=bool(log.tracking_token),
+                opened_at=log.opened_at,
+                open_count=int(log.open_count or 0),
             )
             for log in logs
-        ]
+        ],
+        unsubscribes=[
+            {
+                "id": record.id,
+                "normalized_email": record.normalized_email,
+                "email_raw": record.email_raw,
+                "reason": record.reason,
+                "source": record.source,
+                "created_at": record.created_at,
+            }
+            for record in unsubscribes
+        ],
     )
 
 # ========== ADMIN: ACCOUNTS OVERVIEW ==========
