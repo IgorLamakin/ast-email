@@ -145,6 +145,7 @@ def _campaign_payload(campaign: models.Campaign) -> dict:
         "title": campaign.title,
         "template_id": campaign.template_id,
         "template_title": campaign.template_title,
+        "subject": campaign.subject,
         "sender_email": campaign.sender_email,
         "greeting": campaign.greeting,
         "status": campaign.status,
@@ -251,6 +252,9 @@ def create_campaign(
         title=(payload.title or "").strip(),
         template_id=template.id if template is not None else None,
         template_title=template.title if template is not None else None,
+        subject=(payload.subject or "").strip() or (
+            (template.default_subject or "").strip() if template is not None else ""
+        ) or (template.title if template is not None else None),
         sender_email=str(payload.sender_email),
         greeting=payload.greeting,
         status=models.CampaignStatus.DRAFT,
@@ -314,6 +318,8 @@ def update_campaign(
         campaign.sender_email = str(data.pop("sender_email"))
     if "greeting" in data:
         campaign.greeting = data.pop("greeting")
+    if "subject" in data:
+        campaign.subject = (data.pop("subject") or "").strip() or None
     if "pace" in data:
         pace = data.pop("pace")
         if pace not in campaign_worker.PACE_CONFIG:
@@ -855,11 +861,15 @@ def _build_preflight(db: Session, campaign: models.Campaign, consent_given: bool
         add("template", "fail", "Шаблон письма",
             "Шаблон не найден - выберите шаблон заново в черновике.")
         html_content = ""
-        subject = campaign.template_title or campaign.title
+        subject = campaign.subject or campaign.template_title or campaign.title
     else:
         html_content = template.html_content or ""
-        subject = template.title or campaign.title
+        subject = (campaign.subject or "").strip() or (template.default_subject or "").strip() or template.title or campaign.title
         add("template", "ok", "Шаблон письма", template.title)
+    if subject:
+        add("subject", "ok", "Тема письма", subject)
+    else:
+        add("subject", "fail", "Тема письма", "Укажите тему в мастере рассылки.")
 
     if "отпис" in html_content.lower():
         add("unsubscribe", "ok", "Возможность отписки",

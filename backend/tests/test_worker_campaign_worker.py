@@ -340,6 +340,34 @@ def test_build_message_headers_plain_text_and_escaping():
     assert "{{" not in html_body
 
 
+def test_build_message_subject_priority():
+    """2.10.0: тема кампании -> тема шаблона -> название шаблона."""
+    from email import message_from_string
+    from email.header import decode_header, make_header
+
+    recipient = models.CampaignRecipient(
+        campaign_id=1,
+        email="client@example.ru",
+        normalized_email="client@example.ru",
+        greeting="Иван",
+        fields='{"name": "Иван"}',
+    )
+
+    def subject_for(campaign, template):
+        info = campaign_worker.build_message(
+            campaign, template, recipient, _transient_owner(), dict(SMTP_CFG)
+        )
+        message = message_from_string(info["msg_string"])
+        return str(make_header(decode_header(message["Subject"])))
+
+    template = _transient_template(title="Название шаблона", default_subject="Тема шаблона")
+    assert subject_for(_transient_campaign(subject="Своя тема"), template) == "Своя тема"
+    assert subject_for(_transient_campaign(subject=None), template) == "Тема шаблона"
+    assert subject_for(
+        _transient_campaign(subject=None), _transient_template(title="Только название")
+    ) == "Только название"
+
+
 def test_personalization_prefers_recipient_and_falls_back_to_profile():
     from email import message_from_string
 

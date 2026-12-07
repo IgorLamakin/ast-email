@@ -23,6 +23,7 @@ function Combobox({
   type = 'text',
   filterFields = ['label', 'meta'],
   autoComplete = 'off',
+  showToggle = false,
 }) {
   const [query, setQuery] = useState(value ?? '')
   const [open, setOpen] = useState(false)
@@ -177,13 +178,29 @@ function Combobox({
         onClick={() => { if (!open) openList() }}
         placeholder={placeholder}
         autoComplete={autoComplete}
-        className={INPUT_CLASS}
+        className={INPUT_CLASS + (showToggle ? ' pr-10' : '')}
         role="combobox"
         aria-expanded={open}
         aria-autocomplete="list"
         aria-controls={listId}
         aria-haspopup="listbox"
       />
+      {showToggle && (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={open ? 'Скрыть список' : 'Показать список'}
+          onMouseDown={event => event.preventDefault()}
+          onClick={() => { if (open) closeList(); else openList() }}
+          className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-ink-500 hover:text-ink-900"
+        >
+          <span
+            aria-hidden="true"
+            className="inline-block transition-transform"
+            style={{ transform: open ? 'rotate(180deg)' : 'none' }}
+          >▾</span>
+        </button>
+      )}
       {open && (
         <div
           ref={listRef}

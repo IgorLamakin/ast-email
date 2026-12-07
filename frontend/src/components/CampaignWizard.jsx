@@ -11,6 +11,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../api'
+import Combobox from './Combobox'
 import {
   formatCount,
   validateEmailLite,
@@ -291,6 +292,8 @@ function TemplateStep({ token, user, capabilities, initialCampaign, onCreated, o
   })
   const [senderEmail, setSenderEmail] = useState(() => (initialCampaign && initialCampaign.sender_email) || '')
   const [greeting, setGreeting] = useState(() => (initialCampaign && initialCampaign.greeting) || '')
+  const [subject, setSubject] = useState(() => (initialCampaign && initialCampaign.subject) || '')
+  const [subjectOptions, setSubjectOptions] = useState([])
   // Если название уже есть в черновике, автоподстановка из шаблона его не трогает.
   const titleTouchedRef = useRef(Boolean(initialCampaign && initialCampaign.title))
 
@@ -299,9 +302,10 @@ function TemplateStep({ token, user, capabilities, initialCampaign, onCreated, o
     ;(async () => {
       // Promise.allSettled: история адресов отправителя необязательна (404 от
       // старого backend не должен мешать выбрать шаблон), шаблоны обязательны.
-      const [templatesResult, sendersResult] = await Promise.allSettled([
+      const [templatesResult, sendersResult, subjectsResult] = await Promise.allSettled([
         apiFetch('/templates', { token }),
         apiFetch('/sender-emails', { token }),
+        apiFetch('/subjects/suggest?q=&limit=50', { token }),
       ])
       if (cancelled) return
       if (templatesResult.status === 'fulfilled' && Array.isArray(templatesResult.value)) {
@@ -311,6 +315,9 @@ function TemplateStep({ token, user, capabilities, initialCampaign, onCreated, o
       }
       if (sendersResult.status === 'fulfilled' && Array.isArray(sendersResult.value)) {
         setSenders(sendersResult.value)
+      }
+      if (subjectsResult.status === 'fulfilled' && Array.isArray(subjectsResult.value)) {
+        setSubjectOptions(subjectsResult.value)
       }
       setLoading(false)
     })()
@@ -352,6 +359,10 @@ function TemplateStep({ token, user, capabilities, initialCampaign, onCreated, o
       const template = templates.find(t => String(t.id) === String(value))
       setTitle(template ? template.title : '')
     }
+    // Тема письма: по умолчанию берём из выбранного шаблона, дальше её можно
+    // отредактировать как обычный текст.
+    const template = templates.find(t => String(t.id) === String(value))
+    setSubject(template ? (template.default_subject || template.title || '') : '')
   }
 
   const handleCreate = async (event) => {
@@ -366,6 +377,7 @@ function TemplateStep({ token, user, capabilities, initialCampaign, onCreated, o
         title: title.trim(),
         template_id: Number(templateId),
         sender_email: senderEmail.trim(),
+        subject: subject.trim(),
       }
       // Обращение по умолчанию передаём только если оно заполнено: пустая
       // строка сбросила бы подстановку на стороне бэкенда.
@@ -427,6 +439,24 @@ function TemplateStep({ token, user, capabilities, initialCampaign, onCreated, o
               Шаблонов нет. Сначала <Link to="/templates/new" className="text-signal-600">создайте шаблон</Link> в разделе «Шаблоны».
             </Note>
           )}
+        </label>
+
+        <label className="block">
+          <FieldLabel note="из шаблона по умолчанию, можно изменить">Тема письма *</FieldLabel>
+          <Combobox
+            id="campaign-subject"
+            value={subject}
+            onChange={next => { setSubject(next); setError('') }}
+            options={subjectOptions}
+            placeholder="Например: Для снабжения. АСУТП и КИП"
+            filterFields={['label', 'meta']}
+            showToggle
+            maxVisible={50}
+            emptyText={subjectOptions.length ? 'Совпадений нет - можно ввести свою тему' : 'История тем пуста - введите тему'}
+          />
+          <Note className="mt-1.5">
+            Тема видна получателю в почте. По умолчанию подставляется тема выбранного шаблона.
+          </Note>
         </label>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

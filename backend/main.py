@@ -110,6 +110,8 @@ def _migrate_sqlite_schema():
             conn.exec_driver_sql("ALTER TABLE email_logs ADD COLUMN template_title VARCHAR")
         if "status" not in existing_cols:
             conn.exec_driver_sql("ALTER TABLE email_logs ADD COLUMN status VARCHAR DEFAULT 'sent'")
+        if "subject" not in existing_cols:
+            conn.exec_driver_sql("ALTER TABLE email_logs ADD COLUMN subject VARCHAR")
         template_cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(templates)").fetchall()}
         if "attach_pdf" not in template_cols:
             conn.exec_driver_sql("ALTER TABLE templates ADD COLUMN attach_pdf BOOLEAN DEFAULT 0")
@@ -117,6 +119,11 @@ def _migrate_sqlite_schema():
             conn.exec_driver_sql("ALTER TABLE templates ADD COLUMN blocks TEXT")
         if "seed_key" not in template_cols:
             conn.exec_driver_sql("ALTER TABLE templates ADD COLUMN seed_key VARCHAR")
+        if "default_subject" not in template_cols:
+            conn.exec_driver_sql("ALTER TABLE templates ADD COLUMN default_subject VARCHAR")
+        campaign_cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(campaigns)").fetchall()}
+        if campaign_cols and "subject" not in campaign_cols:
+            conn.exec_driver_sql("ALTER TABLE campaigns ADD COLUMN subject VARCHAR")
         settings_cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(app_settings)").fetchall()}
         if "seed_template_version" not in settings_cols:
             conn.exec_driver_sql("ALTER TABLE app_settings ADD COLUMN seed_template_version VARCHAR")
@@ -188,17 +195,25 @@ def auto_seed_templates():
         import os
         template_dir = os.path.join(os.path.dirname(__file__), "email_templates")
         templates = [
-            ("general", "АСТ — Общий обзор компании", "template_1_general.html"),
-            ("supplies", "АСТ — Поставка компонентов КИПиА и АСУТП", "template_2_supplies.html"),
-            ("cabinets", "АСТ — Производство и сборка шкафов", "template_3_cabinets.html"),
-            ("engineering", "АСТ — Инжиниринг и разработка ПО", "template_4_engineering.html"),
-            ("cases", "АСТ — Реализованные проекты", "template_5_cases.html"),
-            ("presentation", "АСТ — Презентация компании", "template_6_presentation.html"),
-            ("design_institutes", "АСТ — Партнёр для проектных институтов", "template_7_design_institutes.html"),
-            ("new_year", "АСТ — С Новым 2027 годом", "template_8_new_year.html"),
+            ("general", "АСТ — Общий обзор компании", "template_1_general.html",
+             "АСТ. Автоматизация производства под ключ"),
+            ("supplies", "АСТ — Поставка компонентов КИПиА и АСУТП", "template_2_supplies.html",
+             "Для снабжения. АСУТП и КИП"),
+            ("cabinets", "АСТ — Производство и сборка шкафов", "template_3_cabinets.html",
+             "Для снабжения. Шкафы управления"),
+            ("engineering", "АСТ — Инжиниринг и разработка ПО", "template_4_engineering.html",
+             "Инжиниринг и АСУТП. Разработка ПО"),
+            ("cases", "АСТ — Реализованные проекты", "template_5_cases.html",
+             "АСТ. Реализованные проекты"),
+            ("presentation", "АСТ — Презентация компании", "template_6_presentation.html",
+             "АСТ. Презентация компании"),
+            ("design_institutes", "АСТ — Партнёр для проектных институтов", "template_7_design_institutes.html",
+             "Для проектных институтов. АСУТП и КИП"),
+            ("new_year", "АСТ — С Новым 2027 годом", "template_8_new_year.html",
+             "С Новым 2027 годом!"),
         ]
         changed = False
-        for seed_key, title, filename in templates:
+        for seed_key, title, filename, default_subject in templates:
             filepath = os.path.join(template_dir, filename)
             if not os.path.exists(filepath):
                 continue
@@ -214,6 +229,7 @@ def auto_seed_templates():
             if t is None:
                 nt = models.Template(
                     title=title,
+                    default_subject=default_subject,
                     html_content=html,
                     status=models.TemplateStatus.PUBLISHED,
                     owner_id=admin.id,
@@ -221,12 +237,19 @@ def auto_seed_templates():
                 )
                 db.add(nt)
                 changed = True
-            elif should_resync and t.html_content != html:
-                # Версия «прошивки» сменилась - обновляем стандартные письма,
-                # сохраняя текущее название и статус (администратор мог их изменить).
-                t.html_content = html
-                db.add(t)
-                changed = True
+            else:
+                # Тему по умолчанию заполняем только если её ещё нет: ручную
+                # правку пользователя не перезаписываем.
+                if not (t.default_subject or "").strip():
+                    t.default_subject = default_subject
+                    db.add(t)
+                    changed = True
+                if should_resync and t.html_content != html:
+                    # Версия «прошивки» сменилась - обновляем стандартные письма,
+                    # сохраняя текущее название и статус (администратор мог их изменить).
+                    t.html_content = html
+                    db.add(t)
+                    changed = True
 
         if should_resync:
             if settings is None:
@@ -264,10 +287,10 @@ def auto_seed_templates():
 
 auto_seed_templates()
 
-app = FastAPI(title="Email Template API", version="2.9.0")
+app = FastAPI(title="Email Template API", version="2.10.0")
 
 # Root app with /api prefix for production compatibility
-root_app = FastAPI(title="Email Template API Root", version="2.9.0")
+root_app = FastAPI(title="Email Template API Root", version="2.10.0")
 root_app.mount("/api", app)
 
 # ========== SMTP SETTINGS HELPER ==========
@@ -799,6 +822,65 @@ def unpublish_template(template_id: int, db: Session = Depends(get_db), current_
     db.refresh(template)
     return template
 
+def _pick_subject(template, provided: Optional[str]) -> str:
+    """Тема письма: явно введённая -> тема шаблона -> название шаблона."""
+    value = (provided or "").strip()
+    if value:
+        return value[:200]
+    if template is not None:
+        default = (getattr(template, "default_subject", None) or "").strip()
+        if default:
+            return default[:200]
+        return (template.title or "")[:200]
+    return ""
+
+
+@app.get("/subjects/suggest")
+def suggest_subjects(q: str = "", limit: int = 20, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+    """Темы для автодополнения: ранее отправленные + темы шаблонов по умолчанию."""
+    query = (q or "").strip().lower()[:100]
+    lim = max(1, min(int(limit or 20), 50))
+
+    counts = {}
+    try:
+        rows = db.query(models.EmailLog.subject).filter(models.EmailLog.subject.isnot(None)).all()
+        for (value,) in rows:
+            text = (value or "").strip()
+            if text:
+                counts[text] = counts.get(text, 0) + 1
+    except Exception:
+        counts = {}
+
+    defaults = set()
+    try:
+        for (value,) in db.query(models.Template.default_subject).filter(models.Template.default_subject.isnot(None)).distinct().all():
+            text = (value or "").strip()
+            if text:
+                defaults.add(text[:200])
+    except Exception:
+        defaults = set()
+
+    items = []
+    for value, count in counts.items():
+        items.append({"value": value, "label": value, "meta": f"использовано {count} раз"})
+    for value in defaults:
+        if value not in counts:
+            items.append({"value": value, "label": value, "meta": "тема шаблона"})
+        else:
+            for item in items:
+                if item["value"] == value:
+                    item["meta"] = "тема шаблона · использовалась"
+                    break
+
+    if query:
+        starts = [i for i in items if i["value"].lower().startswith(query)]
+        contains = [i for i in items if query in i["value"].lower() and i not in starts]
+        items = starts + contains
+    else:
+        items.sort(key=lambda i: (i["meta"] != "тема шаблона", -counts.get(i["value"], 0), i["value"]))
+    return items[:lim]
+
+
 @app.post("/templates/{template_id}/preview")
 def preview_template(template_id: int, request: schemas.EmailSendRequest, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     template = db.query(models.Template).filter(
@@ -818,7 +900,7 @@ def preview_template(template_id: int, request: schemas.EmailSendRequest, db: Se
         "address": current_user.address or "",
         "website": _normalize_website(current_user.website or ""),
     })
-    return {"html_preview": rendered_html, "template_title": template.title}
+    return {"html_preview": rendered_html, "template_title": template.title, "subject": _pick_subject(template, request.subject)}
 
 # ========== SMTP TEST ==========
 def _test_smtp_connection(smtp_cfg):
@@ -1052,6 +1134,7 @@ def send_email(request: schemas.EmailSendRequest, db: Session = Depends(get_db),
     # достучаться до чужого localhost - картинки были бы у него битыми.
     # Встраиваем их прямо в письмо как data:-URI перед отправкой.
     rendered_html = _inline_local_images(rendered_html)
+    subject = _pick_subject(template, request.subject)
 
     # ВАЖНО: если SMTP не настроен вообще, дальше отправлять некуда - раньше в этом
     # случае функция молча "успешно завершалась", не отправив письмо, но всё равно
@@ -1100,7 +1183,7 @@ def send_email(request: schemas.EmailSendRequest, db: Session = Depends(get_db),
         # 'mixed' - потому что теперь возможны настоящие вложения (PDF), а не
         # только альтернативные представления одного и того же содержимого.
         msg = MIMEMultipart('mixed')
-        msg['Subject'] = template.title
+        msg['Subject'] = subject
         msg['From'] = from_addr
         msg['To'] = request.recipient_email
 
@@ -1136,6 +1219,7 @@ def send_email(request: schemas.EmailSendRequest, db: Session = Depends(get_db),
         sender_email=from_addr,
         recipient_email=request.recipient_email,
         greeting=request.greeting,
+        subject=subject,
         template_id=template.id,
         template_title=template.title,
         # Компактный снимок (без base64) - полный HTML с data:-картинками не
@@ -1158,6 +1242,7 @@ def send_email(request: schemas.EmailSendRequest, db: Session = Depends(get_db),
     return schemas.EmailSendResponse(
         message="Письмо успешно отправлено",
         recipient_email=request.recipient_email,
+        subject=subject,
         html_preview=rendered_html
     )
 

@@ -59,6 +59,9 @@ class Template(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String, nullable=False)
+    # Тема письма по умолчанию. Подставляется в форму отправки при выборе
+    # шаблона; пользователь может её отредактировать перед отправкой.
+    default_subject = Column(String, nullable=True)
     html_content = Column(Text, nullable=False)
     status = Column(Enum(TemplateStatus), default=TemplateStatus.DRAFT, nullable=False)
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
@@ -98,6 +101,9 @@ class EmailLog(Base):
     sender_email = Column(String, nullable=False)
     recipient_email = Column(String, nullable=False)
     greeting = Column(String, nullable=True)
+    # Тема, с которой письмо реально ушло. Нужна для истории подсказок и
+    # аналитики; nullable - у старых записей темы нет.
+    subject = Column(String, nullable=True)
     # nullable=True: шаблон можно удалить, даже если по нему уже отправлялись письма -
     # запись в логе не должна из-за этого ломаться (см. template_title ниже).
     template_id = Column(Integer, ForeignKey("templates.id"), nullable=True)
@@ -235,6 +241,9 @@ class Campaign(Base):
     # а снимок названия (template_title) остаётся для истории/отчёта.
     template_id = Column(Integer, ForeignKey("templates.id", ondelete="SET NULL"), nullable=True)
     template_title = Column(String, nullable=True)
+    # Тема писем кампании. Если пусто - берётся тема шаблона по умолчанию,
+    # затем название шаблона. Можно переопределить в мастере рассылки.
+    subject = Column(String, nullable=True)
     sender_email = Column(String, nullable=False)
     # Обращение по умолчанию: подставляется получателям, у которых в файле не было
     # колонки «обращение». (Небольшое расширение контракта: колонка нужна, чтобы

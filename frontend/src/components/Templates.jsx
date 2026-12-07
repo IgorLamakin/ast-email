@@ -82,6 +82,9 @@ function Templates({ token, user }) {
             <div className="flex justify-between items-start">
               <div>
                 <h3 className="font-semibold text-lg">{t.title}</h3>
+                {t.default_subject && (
+                  <p className="mt-1 text-sm text-ink-500">Тема по умолчанию: {t.default_subject}</p>
+                )}
                 <span className={`inline-block mt-1 px-2 py-0.5 rounded text-xs font-medium ${
                   t.status === 'published' ? 'bg-ok-100 text-ok-600' : 'bg-line-200 text-ink-500'
                 }`}>

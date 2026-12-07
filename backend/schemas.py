@@ -89,6 +89,8 @@ class SenderAddressResponse(BaseModel):
 # ========== TEMPLATE ==========
 class TemplateBase(BaseModel):
     title: str
+    # Тема письма по умолчанию; подставляется в форму отправки.
+    default_subject: Optional[str] = Field(None, max_length=200)
     html_content: str
     blocks: Optional[str] = None
     attach_pdf: Optional[bool] = False
@@ -98,6 +100,7 @@ class TemplateCreate(TemplateBase):
 
 class TemplateUpdate(BaseModel):
     title: Optional[str] = None
+    default_subject: Optional[str] = Field(None, max_length=200)
     html_content: Optional[str] = None
     blocks: Optional[str] = None
     attach_pdf: Optional[bool] = None
@@ -131,11 +134,14 @@ class EmailSendRequest(BaseModel):
     sender_email: EmailStr
     recipient_email: EmailStr
     greeting: Optional[str] = None
+    # Тема письма. Пусто = тема шаблона по умолчанию, затем название шаблона.
+    subject: Optional[str] = Field(None, max_length=200)
     template_id: int
 
 class EmailSendResponse(BaseModel):
     message: str
     recipient_email: str
+    subject: str = ""
     html_preview: str
 
 # ========== EMAIL LOG / ANALYTICS ==========
@@ -144,6 +150,7 @@ class EmailLogResponse(BaseModel):
     sender_email: str
     recipient_email: str
     greeting: Optional[str]
+    subject: Optional[str] = None
     template_title: Optional[str] = None
     status: str = "sent"
     sent_at: datetime
@@ -234,6 +241,8 @@ class CampaignCreate(BaseModel):
     # Обращение по умолчанию для получателей, у которых в файле не было колонки
     # «обращение» (см. Campaign.greeting).
     greeting: Optional[str] = None
+    # Тема писем кампании; пусто = тема шаблона по умолчанию.
+    subject: Optional[str] = Field(None, max_length=200)
 
 
 class CampaignUpdate(BaseModel):
@@ -246,6 +255,7 @@ class CampaignUpdate(BaseModel):
     template_id: Optional[int] = None
     sender_email: Optional[EmailStr] = None
     greeting: Optional[str] = None
+    subject: Optional[str] = Field(None, max_length=200)
     pace: Optional[str] = None
     daily_limit: Optional[int] = Field(None, ge=1, le=300)
     send_mode: Optional[str] = None
@@ -272,6 +282,7 @@ class CampaignResponse(BaseModel):
     title: str
     template_id: Optional[int] = None
     template_title: Optional[str] = None
+    subject: Optional[str] = None
     sender_email: str
     greeting: Optional[str] = None
     status: CampaignStatus

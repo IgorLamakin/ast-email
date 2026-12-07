@@ -14,6 +14,8 @@ function EmailRender({ token, user }) {
   const [recipientEmail, setRecipientEmail] = useState('')
   const [greeting, setGreeting] = useState('')
   const [selectedTemplate, setSelectedTemplate] = useState('')
+  const [subject, setSubject] = useState('')
+  const [subjectOptions, setSubjectOptions] = useState([])
   const [previewHtml, setPreviewHtml] = useState('')
   const [previewTitle, setPreviewTitle] = useState('')
   const [result, setResult] = useState(null)
@@ -52,6 +54,10 @@ function EmailRender({ token, user }) {
       apiFetch('/contacts', { token }),
       apiFetch('/sender-emails', { token }),
     ])
+    const subjectResult = await Promise.resolve().then(() =>
+      apiFetch('/subjects/suggest?q=&limit=50', { token })
+    ).catch(() => null)
+    if (subjectResult && Array.isArray(subjectResult)) setSubjectOptions(subjectResult)
     if (templatesResult.status === 'fulfilled') {
       setTemplates(Array.isArray(templatesResult.value) ? templatesResult.value : [])
     }
@@ -90,11 +96,13 @@ function EmailRender({ token, user }) {
           sender_email: senderEmail,
           recipient_email: recipientEmail,
           greeting: greeting,
+          subject: subject,
           template_id: parseInt(templateId)
         })
       })
       setPreviewHtml(data.html_preview)
       setPreviewTitle(data.template_title)
+      if (data.subject) setSubject(data.subject)
     } catch {
       setPreviewHtml('')
       setPreviewTitle('')
@@ -109,6 +117,10 @@ function EmailRender({ token, user }) {
     setError('')
     setSuccess('')
     setResult(null)
+    // При выборе шаблона подставляем тему по умолчанию. Дальше её можно
+    // отредактировать, и отправка уйдёт уже с введённой темой.
+    const template = templates.find(t => String(t.id) === String(val))
+    setSubject(template ? (template.default_subject || template.title || '') : '')
     // Загрузку предпросмотра теперь единообразно делает useEffect выше (с
     // небольшой задержкой) - он сработает и на смену шаблона, и на изменение
     // остальных полей, не нужно дублировать вызов здесь.
@@ -117,6 +129,10 @@ function EmailRender({ token, user }) {
   const handleSend = async () => {
     if (!senderEmail || !recipientEmail || !selectedTemplate) {
       setError('Заполните все обязательные поля')
+      return
+    }
+    if (!subject.trim()) {
+      setError('Укажите тему письма')
       return
     }
     setLoading(true)
@@ -138,13 +154,14 @@ function EmailRender({ token, user }) {
           sender_email: senderEmail,
           recipient_email: recipientEmail,
           greeting: greeting,
+          subject: subject.trim(),
           template_id: parseInt(selectedTemplate)
         })
       })
       setResult(data)
       setSuccess(data.message)
-      // Бэкенд сам запоминает sender_email, поэтому после успешной отправки
-      // просто перечитываем историю - новый адрес появится в выпадающем списке.
+      // Бэкенд сам запоминает sender_email и тему, поэтому после успешной
+      // отправки перечитываем историю - новые значения появятся в подсказках.
       fetchData()
     } catch (err) {
       setError(err.message || 'Не удалось отправить письмо')
@@ -268,6 +285,24 @@ function EmailRender({ token, user }) {
           </div>
         </div>
 
+        <div>
+          <label htmlFor="subject" className="block text-sm font-medium text-ink-900 mb-1">Тема письма *</label>
+          {/* Память тем: подсказки из ранее отправленных писем и тем шаблонов.
+              Стрелка раскрывает весь список, длинный список прокручивается. */}
+          <Combobox
+            id="subject"
+            value={subject}
+            onChange={next => { setSubject(next); setError(''); setSuccess('') }}
+            options={subjectOptions}
+            placeholder="Например: Для снабжения. АСУТП и КИП"
+            filterFields={['label', 'meta']}
+            showToggle
+            maxVisible={50}
+            emptyText={subjectOptions.length ? 'Совпадений нет - можно ввести свою тему' : 'История тем пуста - введите тему'}
+          />
+          <p className="mt-1 text-xs text-ink-500">При выборе шаблона подставляется тема по умолчанию, её можно изменить перед отправкой.</p>
+        </div>
+
         <button onClick={handleSend} disabled={loading}
           className="bg-signal-500 hover:bg-signal-600 text-white px-6 py-2 rounded font-medium transition disabled:opacity-50">
           {loading ? 'Отправка...' : 'Отправить письмо'}
@@ -286,6 +321,7 @@ function EmailRender({ token, user }) {
                 </span>
               )}
             </h3>
+            {subject && <span className="text-xs text-ink-500">Тема: {subject}</span>}
             {previewLoading && <span className="text-xs text-ink-500">Загрузка...</span>}
           </div>
           <div className="p-0">

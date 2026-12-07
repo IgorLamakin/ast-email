@@ -343,7 +343,14 @@ def build_message(campaign, template, recipient, owner, smtp_cfg):
     else:
         msg = body
 
-    msg["Subject"] = template.title or campaign.template_title or campaign.title
+    subject = (
+        (campaign.subject or "").strip()
+        or ((template.default_subject or "").strip() if template is not None else "")
+        or (template.title if template is not None else "")
+        or campaign.template_title
+        or campaign.title
+    )
+    msg["Subject"] = subject
     msg["From"] = from_addr
     msg["To"] = to_addr
     # Reply-To - реальный ящик: на массовые письма люди часто отвечают, и ответ
@@ -514,6 +521,11 @@ def _log_email(db, campaign, template, recipient, status, from_addr=None, html=N
         template_title=(
             campaign.template_title
             or (template.title if template is not None else None)
+        ),
+        subject=(
+            (campaign.subject or "").strip()
+            or ((template.default_subject or "").strip() if template is not None else "")
+            or (template.title if template is not None else "")
         ),
         html_content=main._compact_email_snapshot(html or ""),
         status=status,

@@ -161,6 +161,23 @@ def test_new_design_institutes_template_content():
     assert "raw.githubusercontent.com" in text
 
 
+def test_standard_templates_have_default_subjects():
+    """2.10.0: у каждого стандартного шаблона есть тема письма по умолчанию."""
+    by_key = {t.seed_key: t for t in _seeded_templates()}
+    expected = {
+        "general": "АСТ. Автоматизация производства под ключ",
+        "supplies": "Для снабжения. АСУТП и КИП",
+        "cabinets": "Для снабжения. Шкафы управления",
+        "engineering": "Инжиниринг и АСУТП. Разработка ПО",
+        "cases": "АСТ. Реализованные проекты",
+        "presentation": "АСТ. Презентация компании",
+        "design_institutes": "Для проектных институтов. АСУТП и КИП",
+        "new_year": "С Новым 2027 годом!",
+    }
+    for seed_key, subject in expected.items():
+        assert by_key[seed_key].default_subject == subject, (seed_key, by_key[seed_key].default_subject)
+
+
 def test_preview_renders_for_every_standard_template(client, admin_headers):
     me = _admin_profile(client, admin_headers)
     seeded = _seeded_templates()

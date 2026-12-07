@@ -178,6 +178,7 @@ function BlockEditor({ token }) {
   const navigate = useNavigate()
   const isEdit = Boolean(id)
   const [title, setTitle] = useState('')
+  const [defaultSubject, setDefaultSubject] = useState('')
   const [blocks, setBlocks] = useState([])
   const [background, setBackground] = useState({ color: '#f5f6f8', image: '' })
   const [attachPdf, setAttachPdf] = useState(false)
@@ -198,6 +199,7 @@ function BlockEditor({ token }) {
     try {
       const data = await apiFetch(`/templates/${id}`, { token })
       setTitle(data.title)
+      setDefaultSubject(data.default_subject || '')
       let parsedBlocks = []
       let parsedBackground = { color: '#f5f6f8', image: '' }
       if (data.blocks) {
@@ -475,6 +477,7 @@ function BlockEditor({ token }) {
     try {
       const payload = {
         title,
+        default_subject: defaultSubject.trim() || null,
         html_content: renderBlocksToHtml(blocks, background),
         blocks: JSON.stringify({ background, items: blocks }),
         attach_pdf: attachPdf,
@@ -544,6 +547,14 @@ function BlockEditor({ token }) {
               onChange={e => setTitle(e.target.value)}
               placeholder="Название шаблона"
               className="w-full text-xl font-bold border-none outline-none bg-transparent"
+            />
+            <input
+              type="text"
+              value={defaultSubject}
+              onChange={e => setDefaultSubject(e.target.value)}
+              placeholder="Тема письма по умолчанию"
+              maxLength={200}
+              className="w-full mt-2 text-sm text-ink-700 border rounded px-2 py-1 outline-none focus:ring-2 focus:ring-signal-500 bg-canvas-0"
             />
           </div>
           <div className="p-4 space-y-0">
